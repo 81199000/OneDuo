@@ -21,7 +21,7 @@ try:
 except ImportError:         # pragma: no cover
     webview = None
 
-from . import autopilot, certs, selfupdate, sources, core
+from . import autopilot, certs, selfupdate, sources, core, feedback
 
 # 日志：~/Library/Logs/OneTapInstall.log（Windows 在 %APPDATA%\\OneTapInstall），闪退也能事后查
 LOG_PATH = (Path.home() / "Library" / "Logs" / "OneTapInstall.log") if sys.platform == "darwin" else core.data_dir() / "OneTapInstall.log"
@@ -571,6 +571,48 @@ class Api:
 
     def nas_addr(self):
         return core.get_pref("nas_addr", "") or ""
+
+    # MARK: 问题反馈（feedback.py；后端同 App 内反馈）
+
+    def fb_defaults(self):
+        return feedback.defaults(LOG_PATH)
+
+    def fb_pick(self, kind):
+        """选截图 / 视频（系统对话框）；返回 [{path,name,size,kind}]"""
+        if not self._window or not webview:
+            return []
+        types = ("图片 (*.png;*.jpg;*.jpeg;*.webp;*.heic)", "所有文件 (*.*)") if kind == "image" else \
+            ("视频 (*.mp4;*.mov;*.m4v)", "所有文件 (*.*)")
+        paths = self._window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=kind == "image", file_types=types) or []
+        return [feedback.describe(p) for p in paths]
+
+    def _fb_run(self, fn, *args):
+        def work():
+            try:
+                rec = fn(*args, on_step=lambda t: self.push("fb_step", t))
+                self.push("fb_done", feedback.public([rec])[0])
+            except Exception as e:  # noqa: BLE001
+                log.exception("feedback")
+                self.push("fb_error", str(e) if isinstance(e, core.SignError) else core.friendly(str(e)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def fb_submit(self, kind, text, device, system, images, video, attach_log, opened_ms):
+        self._fb_run(feedback.submit, kind, text, device, system, images or [], video or "", bool(attach_log), LOG_PATH, int(opened_ms))
+
+    def fb_supplement(self, fid, text, images, video, attach_log):
+        self._fb_run(feedback.supplement, fid, text, images or [], video or "", bool(attach_log), LOG_PATH)
+
+    def fb_list(self, refresh=True):
+        recs = feedback.records()
+        if refresh:
+            try:
+                recs = feedback.refresh()
+            except Exception as e:  # noqa: BLE001
+                log.warning("feedback refresh: %s", e)
+        return feedback.public(recs)
+
+    def fb_read(self, fid):
+        feedback.mark_read(fid)
 
     def renew_now(self):
         """「立即全部续签」：把所有记录标记为马上到期，交给后台一轮跑完"""
