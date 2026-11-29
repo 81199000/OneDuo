@@ -164,11 +164,26 @@ impl CertificateIdentity {
         Ok(identity)
     }
 
+    fn parse_p12(data: &[u8], password: &str) -> Result<p12_keystore::KeyStore, Error> {
+        p12_keystore::KeyStore::from_pkcs12(data, password)
+            .map_err(|e| Error::Certificate(format!("P12_BAD_PASSWORD_OR_FORMAT: {e}")))
+    }
+
     /// 一键签证书模式：导入别人给的 .p12（全能签那种「证书 + 密码」）。
     /// 支持新旧两种加密（p12-keystore 默认带 pbes1，3DES/RC2 的老 p12 也能读）。
     pub fn new_with_p12(data: &[u8], password: &str) -> Result<Self, Error> {
-        let ks = p12_keystore::KeyStore::from_pkcs12(data, password)
-            .map_err(|e| Error::Certificate(format!("P12_BAD_PASSWORD_OR_FORMAT: {e}")))?;
+        let pw = password.trim();
+        let ks = match Self::parse_p12(data, pw) {
+            Ok(ks) => ks,
+            Err(e) if !pw.is_empty() => {
+                // 部分签发工具导出时实际未设密码，用户填的只是备注；空密码再试一次
+                match Self::parse_p12(data, "") {
+                    Ok(ks) => ks,
+                    Err(_) => return Err(e),
+                }
+            }
+            Err(e) => return Err(e),
+        };
         let (_, chain) = ks
             .private_key_chain()
             .ok_or_else(|| Error::Certificate("P12_NO_PRIVATE_KEY".into()))?;
