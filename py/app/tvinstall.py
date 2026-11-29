@@ -318,6 +318,8 @@ def _friendly(out: str) -> str:
         return "这个安装包不支持你的电视 CPU"
     if "OLDER_SDK" in o:
         return "电视系统太老，装不了这个版本"
+    if "Package Manager" in o or "Can't find service: package" in o:
+        return "电视系统没准备好：请先用遥控器唤醒电视并停在桌面，等一两分钟再装；还不行就重启电视后再试"
     return "安装失败：" + o[:160] if o else "安装没有返回结果"
 
 
