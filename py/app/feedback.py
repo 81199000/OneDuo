@@ -238,7 +238,12 @@ def refresh() -> list[dict]:
     changed = False
     for s in items:
         rec = next((x for x in recs if x["id"] == s["id"]), None)
-        if rec and (rec.get("status") != s["status"] or (rec.get("reply") or "") != (s.get("reply") or "")):
+        if not rec:
+            continue
+        if (s.get("stage") or "") and (rec.get("stage") != s.get("stage") or rec.get("ticket") != s.get("ticket")):
+            rec.update(stage=s["stage"], stage_at=s.get("stage_at") or "", ticket=s.get("ticket") or "", unread=True)
+            changed = True
+        if rec.get("status") != s["status"] or (rec.get("reply") or "") != (s.get("reply") or ""):
             rec.update(status=s["status"], reply=s.get("reply") or "", fixed_in=s.get("version") or "", unread=True)
             changed = True
     if changed:
@@ -254,8 +259,21 @@ def mark_read(fid: str):
     _save(recs)
 
 
+# 工单进度（开发者那边的工单状态，自动同步）
+STAGES = ["review", "investigating", "merge_pending", "merged", "released"]
+STAGE_LABEL = {"review": "待审查", "investigating": "调查中", "merge_pending": "待合并", "merged": "已合并",
+               "released": "已发布", "no_fix": "暂未定位", "closed": "已关闭"}
+STAGE_HINT = {"review": "开发者还没开始看，排队中", "investigating": "开发者正在查原因、改代码",
+              "merge_pending": "已经改好，等开发者审核代码", "merged": "修复已进主线，会带在下一个版本里",
+              "released": "带着修复的新版本已发布，更新后就好", "no_fix": "暂时没找到原因，补充录屏能帮大忙",
+              "closed": "这条反馈已经关闭"}
+
+
 def public(recs: list[dict]) -> list[dict]:
     """给界面：不带 token"""
     return [{k: v for k, v in x.items() if k != "token"} | {"status_label": STATUS_LABEL.get(str(x.get("status")), "已收到"),
-                                                           "can_supplement": bool(x.get("token")) and x.get("status") != "closed" and x.get("status") != "fixed"}
+                                                           "can_supplement": bool(x.get("token")) and x.get("status") != "closed" and x.get("status") != "fixed",
+                                                           "stage_label": STAGE_LABEL.get(str(x.get("stage")), ""),
+                                                           "stage_hint": STAGE_HINT.get(str(x.get("stage")), ""),
+                                                           "stage_index": STAGES.index(x["stage"]) if x.get("stage") in STAGES else -1}
             for x in recs]

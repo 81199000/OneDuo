@@ -148,6 +148,16 @@
   .fbpill { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 9px; padding: 1px 8px; }
   .fbpill.received { color: var(--sub); background: #26272c; } .fbpill.working { color: #64a8ff; background: #14233a; } .fbpill.cannot_reproduce { color: #ff9f0a; background: #3a2a10; }
   .fbpill.fixed { color: var(--ok); background: #12301c; } .fbpill.closed { color: var(--dim); background: #1f2024; }
+  .fbpill.review { color: var(--sub); background: #26272c; } .fbpill.investigating { color: #64a8ff; background: #14233a; }
+  .fbpill.merge_pending { color: #c38bff; background: #2a1a3d; } .fbpill.merged, .fbpill.released { color: var(--ok); background: #12301c; }
+  .fbpill.no_fix { color: #ff9f0a; background: #3a2a10; }
+  .fbtrack { display: grid; grid-template-columns: repeat(5, 1fr); margin: 10px 0 6px; position: relative; }
+  .fbtrack::before { content: ""; position: absolute; left: 10%; right: 10%; top: 5px; height: 2px; background: #33343a; }
+  .fbtrack .fbbar { display: block !important; position: absolute; left: 10%; top: 5px; height: 2px; background: var(--fbt, #c38bff); }
+  .fbtrack div { position: relative; text-align: center; font-size: 11px; color: var(--dim); }
+  .fbtrack i { display: block; width: 12px; height: 12px; margin: 0 auto 5px; border-radius: 50%; background: var(--bg, #141518); border: 1.5px solid #4a4b52; }
+  .fbtrack div.on { color: var(--text); } .fbtrack div.on i { background: var(--fbt, #c38bff); border-color: var(--fbt, #c38bff); }
+  .fbtrack div.cur { font-weight: 600; } .fbtrack div.cur i { box-shadow: 0 0 0 4px color-mix(in srgb, var(--fbt, #c38bff) 30%, transparent); }
   .fbreply { color: var(--text); font-size: 13px; margin-top: 4px; white-space: pre-line; }
   .set { display: grid; grid-template-columns: 1fr; gap: 12px; max-width: 760px; }
   .panel { background: var(--card); border-radius: 14px; padding: 16px 18px; }
@@ -598,15 +608,25 @@ function renderFb() {
   }
   const rows = FB.list.length ? FB.list.map(r => `
     <div class="srow" style="align-items:flex-start;cursor:pointer" onclick="fbOpen('${r.id}')"><div class="t" style="flex:1">
-      <h4><span class="fbpill ${r.status}">${esc(r.status_label)}</span>${r.unread ? ' <span class="badge" style="background:var(--accent);border-radius:9px;font-size:10px;padding:0 6px;color:#fff">新</span>' : ""}
+      <h4>${r.stage ? `<span class="fbpill ${r.stage}">${esc(r.stage_label)}</span>` : `<span class="fbpill ${r.status}">${esc(r.status_label)}</span>`}${r.unread ? ' <span class="badge" style="background:var(--accent);border-radius:9px;font-size:10px;padding:0 6px;color:#fff">新</span>' : ""}
         <span class="m" style="display:inline;margin-left:8px">${fmtDate(r.date)} · ${esc(r.id)}</span></h4>
       <div class="m" style="color:var(--text);margin-top:3px">${esc(FB.openId === r.id ? r.text : r.text.slice(0, 60) + (r.text.length > 60 ? "…" : ""))}</div>
       ${r.reply ? `<div class="fbreply">开发者：${esc(r.reply)}${r.fixed_in ? `（${esc(r.fixed_in)} 修复）` : ""}</div>` : ""}
+      ${FB.openId === r.id && r.stage ? fbTrack(r) : ""}
       ${FB.openId === r.id ? `<div class="m" style="margin-top:6px">${esc(r.device)} · ${esc(r.system)} · ${esc(r.version)} · 截图 ${r.images} 张${r.video_bytes ? " · 视频 " + fbMB(r.video_bytes) : ""} · ${r.log ? "附日志" : "无日志"}${r.supplements ? ` · 已补充 ${r.supplements} 次` : ""}</div>
         ${r.can_supplement ? `<button class="smallbtn" style="margin-top:8px" onclick="event.stopPropagation();FB.sup='${r.id}';FB.text='';FB.images=[];FB.video=null;renderFb();$('fbview').scrollTop=0">补充说明</button>` : ""}` : ""}
     </div></div>`).join("") : '<div class="m" style="color:var(--dim);padding:10px 0">还没有反馈过问题</div>';
   $("fbview").innerHTML = `<div class="set">${form}
-    <div class="panel"><h3>我的反馈 <span class="link" style="font-weight:400;margin-left:8px" onclick="fbLoad(true)">刷新</span></h3><p>开发者处理后，这里的状态会更新；「暂时没能复现」的可以点开补充说明。</p>${rows}</div></div>`;
+    <div class="panel"><h3>我的反馈 <span class="link" style="font-weight:400;margin-left:8px" onclick="fbLoad(true)">刷新</span></h3><p>开发者处理时，这里会自动显示工单进度（待审查 → 调查中 → 待合并 → 已合并 → 已发布），点开看详情；「暂未定位」的可以补充说明。</p>${rows}</div></div>`;
+}
+
+// 工单进度条：待审查 → 调查中 → 待合并 → 已合并 → 已发布
+function fbTrack(r) {
+  const names = ["待审查", "调查中", "待合并", "已合并", "已发布"], i = r.stage_index;
+  const color = { investigating: "#64a8ff", merge_pending: "#c38bff", merged: "var(--ok)", released: "var(--ok)" }[r.stage] || "#8e8e93";
+  const nodes = i >= 0 ? `<div class="fbtrack" style="--fbt:${color}"><b class="fbbar" style="width:${i * 20}%"></b>${names.map((n, k) =>
+    `<div class="${k <= i ? "on" : ""} ${k === i ? "cur" : ""}"><i></i>${n}</div>`).join("")}</div>` : "";
+  return `${nodes}<div class="m" style="margin-top:4px">${esc(r.stage_hint)}${r.ticket ? ` · 工单 ${esc(r.ticket)}` : ""}</div>`;
 }
 
 function fmtDate(t) { return t ? new Date(t * 1000).toLocaleDateString("zh-CN") : "—"; }
