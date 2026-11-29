@@ -2,8 +2,8 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.2.8",
-    "notes": "修复：证书签名时，单包名描述文件不再直接拒绝，改为像全能签一样改用描述文件的包名签名，并提示会覆盖同包名 App。",
+    "latest": "0.3.0",
+    "notes": "新增「问题反馈」：顶部多了一个标签页，遇到装不上、签名失败等问题可以直接发给开发者。电脑型号和系统版本自动填好，可以附截图和录屏（Mac 上超过 10MB 自动压缩），可选附带运行日志（Apple ID、手机名称、UDID 会先换成代号，不含密码）。下面的「我的反馈」能看处理进度和开发者回复，没能复现时可以补充说明。",
     "download": {
       "gitee": "https://oneduo.app/#download",
       "github": "https://oneduo.app/#download",
@@ -11,14 +11,14 @@
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.2.8-macos-universal.zip",
-        "size": 29950133,
-        "sha256": "327f8de8c6780d69db447c0bf70f1badc0dbd53d7d0eab29444e423e4c26e17d"
+        "name": "OneDuo-0.3.0-macos-universal.zip",
+        "size": 29964954,
+        "sha256": "113361dbfb235054626eaa7b1f2a180b87dc69c03b6451022c3919fd203acdd4"
       },
       "windows": {
-        "name": "OneDuo-0.2.8-windows-x64-setup.exe",
-        "size": 49918360,
-        "sha256": "c04e675e36dad5c1549a0367394f451766576a7abc06b6270abf30d37e3a6bc3"
+        "name": "OneDuo-0.3.0-windows-x64-setup.exe",
+        "size": 49935616,
+        "sha256": "5d035b5db8dc9915f93a4185de3e7b8794670a462b9a6824ad4633172fe8a89f"
       }
     }
   },
