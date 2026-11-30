@@ -488,7 +488,13 @@ _FRIENDLY = [
     # 苹果 -23782「A Mac with macOS version 10.13 or later is required」：嫌登录用的 Mac 身份太旧，
     # 和用户电脑系统无关；内核已自动换新身份重试，仍失败才会走到这里
     (r"-23782|macOS version 10\.13", "苹果暂时拒绝了这个 Apple ID 的登录（错误 -23782，和你电脑的系统版本无关），请升级一键签到最新版后重试，或换一个 Apple ID"),
-    (r"Incorrect|-20101|invalid.*credentials|password", "Apple ID 或密码不对"),
+    (r"Failed to send (?:SMS )?2FA to devices", "苹果没能发送验证码，请稍后重试；再次出现时可在受信任设备上检查账号状态"),
+    (r"\b(?:bad|invalid|incorrect|expired) (?:2FA|verification|security|SMS) code\b|"
+     r"\b(?:2FA|verification|security|SMS) code (?:is )?(?:invalid|incorrect|expired)\b",
+     "验证码不对或已过期，重新获取"),
+    (r"\bAuthentication SRP error -20101\b|\binvalid (?:Apple ID )?credentials\b|"
+     r"\b(?:incorrect|invalid) (?:Apple ID or )?password\b|\bpassword (?:is )?(?:incorrect|invalid)\b",
+     "Apple ID 或密码不对"),
     (r"maximum number of apps|limit.*app ids|-7.*7.?day", "免费 Apple ID 7 天内最多注册 10 个 App ID，过几天再装或换个 Apple ID"),
     (r"3 apps|maximum.*installed|too many", "免费 Apple ID 同时最多装 3 个自签 App，先删掉一个再装"),
     # 只认 idevice 的设备锁屏错误（"device locked" / "device is locked" / DeviceLocked / PasswordProtected）
@@ -499,7 +505,7 @@ _FRIENDLY = [
      r"PairingDialogResponsePending|UserDeniedPairing|not paired|NotPaired",
      "手机还没信任这台电脑：在手机上点「信任」并输入锁屏密码"),
     (r"No devices connected", "没找到手机：请用数据线连接，并解锁手机"),
-    (r"2FA|two.factor|verification", "验证码不对或已过期，重新获取"),
+    (r"Failed to get (?:SMS )?2FA code", "没能读取验证码，请重新登录后再输入"),
 ]
 
 
