@@ -2,8 +2,8 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.0",
-    "notes": "新增「问题反馈」：顶部多了一个标签页，遇到装不上、签名失败等问题可以直接发给开发者。电脑型号和系统版本自动填好，可以附截图和录屏（Mac 上超过 10MB 自动压缩），可选附带运行日志（Apple ID、手机名称、UDID 会先换成代号，不含密码）。下面的「我的反馈」能看处理进度和开发者回复，没能复现时可以补充说明。",
+    "latest": "0.3.1",
+    "notes": "登录时分清是密码错了还是验证码没通过；导入 p12 证书时，密码前后多了空格也能导入；「我的反馈」里能看到每条反馈的处理进度（待审查、调查中、已修复、已发布）。",
     "download": {
       "gitee": "https://oneduo.app/#download",
       "github": "https://oneduo.app/#download",
@@ -11,14 +11,14 @@
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.0-macos-universal.zip",
-        "size": 29964954,
-        "sha256": "113361dbfb235054626eaa7b1f2a180b87dc69c03b6451022c3919fd203acdd4"
+        "name": "OneDuo-0.3.1-macos-universal.zip",
+        "size": 30026784,
+        "sha256": "a4bf1966da2cd3086293d67aa3556448d994f811d114d16942180e3cf4586da9"
       },
       "windows": {
-        "name": "OneDuo-0.3.0-windows-x64-setup.exe",
-        "size": 49935616,
-        "sha256": "5d035b5db8dc9915f93a4185de3e7b8794670a462b9a6824ad4633172fe8a89f"
+        "name": "OneDuo-0.3.1-windows-x64-setup.exe",
+        "size": 49992138,
+        "sha256": "3bf903f8ecbbff85de0437eeee810dc2fb3f37bff5c045fb5b59ae948068814e"
       }
     }
   },
