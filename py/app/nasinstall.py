@@ -85,7 +85,7 @@ class Synology:
             except Exception as e:  # noqa: BLE001
                 last = e
         if not self.base:
-            raise core.SignError(f"连不上 {self.host} 的群晖管理页面（5000/5001）：{last}")
+            raise core.SignError(f"连不上 {self.host} 的群晖管理页面（5000/5001）：{core.friendly(str(last))}")
 
     def _raw(self, base, path, params, timeout: float = 30, data=None, headers=None):
         url = f"{base}/webapi/{path}"
@@ -276,7 +276,7 @@ def image_file(arch: str, progress: Callable[[float], None]) -> tuple[Path, str]
     try:
         man = json.loads(core.http_get(NAS_MANIFEST, timeout=15))
     except Exception as e:  # noqa: BLE001
-        raise core.SignError(f"读不到 NAS 版的版本信息，检查电脑网络（{str(e)[:80]}）")
+        raise core.SignError(f"读不到 NAS 版的版本信息，检查电脑网络（{core.friendly(str(e))[:80]}）")
     ver = man["version"]
     img = (man.get("images") or {}).get(arch)
     if not img:
@@ -318,7 +318,7 @@ def image_file(arch: str, progress: Callable[[float], None]) -> tuple[Path, str]
                 last = e
                 tmp.unlink(missing_ok=True)
         else:
-            raise core.SignError(f"下载 NAS 版失败：{last}")
+            raise core.SignError(f"下载 NAS 版失败：{core.friendly(str(last))}")
     return dest, f"{IMAGE_REPO}:{ver}"
 
 

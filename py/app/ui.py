@@ -314,7 +314,7 @@ class App(tk.Tk):
         def log(line):
             if "PLUME_" in line:
                 return
-            short = line.split("] ")[-1].strip()
+            short = core.progress_text(line.split("] ")[-1])
             if short:
                 self.ui(self._hint, short[:120], DIM)
 

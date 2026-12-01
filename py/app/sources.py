@@ -64,7 +64,7 @@ def add(url: str) -> dict:
     try:
         j = core.fetch_source(url, ttl=0)
     except Exception as e:  # noqa: BLE001
-        raise core.SignError(f"读不到这个软件源：{str(e)[:120]}")
+        raise core.SignError(f"读不到这个软件源：{core.friendly(str(e))[:120]}")
     rec = {"id": sid, "url": url, "name": str(j.get("name") or url.split("/")[2]), "added_at": time.time()}
     with _lock:
         items = load()
@@ -87,7 +87,7 @@ def apps_from_source(src: dict) -> tuple[list[core.AppEntry], Optional[str]]:
     try:
         j = core.fetch_source(src["url"])
     except Exception as e:  # noqa: BLE001
-        return [], str(e)[:160]
+        return [], core.friendly(str(e))[:160]
     if j.get("name") and j["name"] != src.get("name"):
         src["name"] = str(j["name"])
     groups: dict[str, dict] = {}

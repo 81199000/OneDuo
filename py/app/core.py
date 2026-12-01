@@ -501,9 +501,24 @@ _FRIENDLY = [
     # 苹果登录服务器回 503/429：短时间内失败次数太多被限流，或网络代理被拦
     (r"HTTP request error (?:503|429)\b[^\n]*gsa\.apple\.com",
      "苹果登录服务暂时拒绝了请求（登录太频繁会被限流），等 15 分钟左右再试；开了代理/VPN 的话先关掉"),
+    (r"HTTP request error 403\b[^\n]*apple\.com",
+     "苹果服务器拒绝了这台电脑的请求（403）：关掉代理/VPN 后重试，或换个网络（比如手机热点）"),
     (r"\bAuthentication SRP error -20101\b|\binvalid (?:Apple ID )?credentials\b|"
      r"\b(?:incorrect|invalid) (?:Apple ID or )?password\b|\bpassword (?:is )?(?:incorrect|invalid)\b",
      "Apple ID 或密码不对"),
+    # -80044/-80045/-80046「This action cannot be completed at this time」：苹果风控暂时不收这类登录
+    (r"\bAuthentication SRP error (-8004\d)\b|action cannot be completed at this time",
+     r"苹果暂时不接受这次登录（错误 \1），过一段时间再试；一直不行请升级一键签到最新版"),
+    (r"Unexpected response from IDMS|SRP error -1\b", "苹果登录服务返回异常，过几分钟再试"),
+    # 苹果需要先在官方设备上处理账号（repair = 补安全信息/同意新条款，其余为别的附加步骤）
+    (r"extra step required: repair",
+     "苹果需要你先修复这个 Apple ID：在 iPhone「设置」或 appleid.apple.com 登录一次，按提示补全安全信息/同意条款后再试"),
+    (r"extra step required",
+     "苹果需要这个 Apple ID 先完成额外验证：在 iPhone「设置」或 appleid.apple.com 登录一次，按提示操作后再试"),
+    (r"session has expired", "Apple ID 登录已过期：在「设置」里退出 Apple ID 后重新登录"),
+    # 要排在下面「too many → 最多 3 个 App」之前，否则会被误报
+    (r"Too many certificates",
+     "这个 Apple ID 的开发证书已满且没能自动清理：到 developer.apple.com 删掉旧证书，或换个 Apple ID"),
     (r"maximum number of apps|limit.*app ids|-7.*7.?day", "免费 Apple ID 7 天内最多注册 10 个 App ID，过几天再装或换个 Apple ID"),
     (r"3 apps|maximum.*installed|too many", "免费 Apple ID 同时最多装 3 个自签 App，先删掉一个再装"),
     # 只认 idevice 的设备锁屏错误（"device locked" / "device is locked" / DeviceLocked / PasswordProtected）
@@ -515,6 +530,40 @@ _FRIENDLY = [
      "手机还没信任这台电脑：在手机上点「信任」并输入锁屏密码"),
     (r"No devices connected", "没找到手机：请用数据线连接，并解锁手机"),
     (r"Failed to get (?:SMS )?2FA code", "没能读取验证码，请重新登录后再输入"),
+    # 手机端安装被拒（installation_proxy 的 ErrorDescription）
+    (r"Application verification failed", "手机拒绝安装：描述文件不包含这台手机，或者证书已被苹果吊销（掉签）"),
+    (r"MismatchedApplicationIdentifierEntitlement|0xe8008016",
+     "手机上已经装了同一个 App 但签名不同，先在手机上删掉旧的再装"),
+    (r"DeviceOSVersionTooLow|MinimumOSVersion|requires a newer version of iOS",
+     "手机系统版本太低，装不了这个 App，升级 iOS 后再试"),
+    (r"0xe8000063|insufficient (?:disk )?(?:space|storage)|not enough (?:disk )?space",
+     "手机存储空间不够，清理一些空间后再装"),
+    (r"Failed to verify code signature|0xe8008017|0xe8008001",
+     "手机校验签名没通过：安装包可能损坏或不支持重签，换个版本的 IPA 再试"),
+    # 和手机的连接（usbmuxd / 苹果手机驱动），要排在下面通用网络错误之前
+    (r"device went to sleep|heartbeat timeout", "手机休眠或断开了：解锁手机保持亮屏，数据线别松动"),
+    (r"Device is not connected via USB", "这一步需要用数据线连着手机"),
+    (r"\bDevice \S+ not found\b|\bdevice not found\b",
+     "找不到这台手机：重新插好数据线；用 Wi‑Fi 连接的话确认手机和电脑在同一个网络"),
+    (r"device socket io failed|Usbmuxd|usbmuxd",
+     "和手机的连接断了：重插数据线、解锁手机后再试（Windows 上确认「Apple Mobile Device Service」服务在运行）"),
+    # 网络类（登录、下载、软件源都会遇到）
+    (r"CERTIFICATE_VERIFY_FAILED|certificate verify failed|invalid peer certificate|UnknownIssuer",
+     "网络证书校验失败：检查电脑日期时间是否正确，或关掉会拦截 HTTPS 的代理/安全软件"),
+    (r"getaddrinfo failed|dns error|failed to lookup address|No such host|nodename nor servname|"
+     r"Name or service not known|os error 11001",
+     "域名解析失败：电脑没联网或 DNS 不通，检查网络后重试"),
+    (r"os error 10060|os error 60\b|timed out|没有正确答复|没有反应",
+     "网络连接超时：检查网络后重试；开了代理/VPN 先关掉或换一个"),
+    (r"os error 1005[34]|os error 54\b|Connection reset|ConnectionResetError|强迫关闭了",
+     "网络连接被中断了，重试一次；开了代理/VPN 先关掉"),
+    (r"os error 10061|os error 61\b|Connection refused|积极拒绝|error sending request|tcp connect error",
+     "连不上服务器：检查网络后重试；开了代理/VPN 先关掉"),
+    (r"大小不对", "安装包没下载完整（网络中断），再点一次安装重试"),
+    # 兜底：保留错误码，免得只剩一串英文
+    (r"HTTP request error (\d+)[^\n]*apple\.com", r"苹果服务器暂时出错（HTTP \1），过几分钟再试"),
+    (r"Developer API error (-?\d+)[^:\n]*: ([^\[\n]+)", r"苹果开发者服务报错（\1）：\2"),
+    (r"Authentication SRP error (-?\d+): ([^\n]+)", r"Apple ID 登录失败（错误 \1）：\2"),
 ]
 
 
@@ -532,13 +581,47 @@ def _error_part(msg: str) -> str:
     return "\n".join(kept) if any(ln.strip() for ln in kept) else msg
 
 
+# plumesign 安装过程中打的进度行 → 界面上的中文；返回空串 = 不显示
+_PROGRESS = [
+    (r"^Logging in", "正在登录 Apple ID…"),
+    (r"^Restoring session for", "正在恢复 Apple ID 登录…"),
+    (r"^Apple 返回 -23782", "苹果需要更新的登录身份，正在自动重试…"),
+    (r"^Successfully logged in", "Apple ID 登录成功"),
+    (r"^Registering device: (.+?) \(", r"正在把手机「\1」登记到 Apple ID…"),
+    (r"^Revoked certificate", "这个 Apple ID 的旧证书太多，已自动清理一张"),
+    (r"^Signing bundle: .*?([^/\\]+\.(?:app|appex|framework))$", r"正在签名 \1…"),
+    (r"^Signing bundle", "正在签名…"),
+    (r"^Installing to device: (.+)$", r"正在安装到「\1」…"),
+    (r"^Installing app at", "正在安装…"),
+    (r"^Installation complete", "安装完成"),
+    (r"^(?:Enter |Saved |Signed \.ipa|⚠️|No matching dylib|Dylib already exists|Caused by|\s*\d+: )", ""),
+]
+
+
+def progress_text(line: str) -> str:
+    """把 plumesign 的英文进度行翻成中文；不认识的英文行不显示，中文行原样返回"""
+    s = line.strip()
+    for pat, text in _PROGRESS:
+        m = re.search(pat, s)
+        if m:
+            return m.expand(text)
+    if s.startswith("Error:"):
+        return friendly(s)
+    return s if re.search(r"[\u4e00-\u9fff]", s) else ""
+
+
 def friendly(msg: str) -> str:
     msg = _error_part(msg)
     for pat, text in _FRIENDLY:
-        if re.search(pat, msg, re.I):
-            return text
+        m = re.search(pat, msg, re.I)
+        if m:
+            return m.expand(text).strip()
     lines = [ln for ln in msg.strip().splitlines() if ln.strip()]
-    return lines[-1][-200:] if lines else "未知错误"
+    if not lines:
+        return "未知错误"
+    last = re.sub(r"^\s*(?:\d+:\s*)?(?:Error:\s*)?", "", lines[-1])[-200:]
+    # 没认出来的英文报错：加中文前缀，原文留着方便对照
+    return last if re.search(r"[\u4e00-\u9fff]", last) else "出错了：" + last
 
 
 class PlumeRunner:
@@ -595,6 +678,8 @@ class PlumeRunner:
         rc = self.proc.wait()
         text = "\n".join(out)
         if rc != 0:
+            # 界面只显示中文提示，原始报错留在日志里方便排查
+            logging.getLogger("onetap").warning("plumesign failed: %s", _error_part(text)[-800:])
             raise SignError(friendly(text))
         return text
 

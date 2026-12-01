@@ -141,7 +141,7 @@ def move(addr: str, password: str = "") -> dict:
         with urllib.request.urlopen(urllib.request.Request(base + "/api/ping", headers=hdr), timeout=6) as r:
             info = json.loads(r.read().decode("utf-8"))
     except Exception as e:  # noqa: BLE001
-        raise core.SignError(f"连不上 {base}：确认 NAS 上一键签已经启动、地址没填错（{str(e)[:80]}）")
+        raise core.SignError(f"连不上 {base}：确认 NAS 上一键签已经启动、地址没填错（{core.friendly(str(e))[:80]}）")
     if not info.get("oneduo"):
         raise core.SignError("这个地址不是一键签 NAS 版")
     data, summary = build_bundle()

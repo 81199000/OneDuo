@@ -131,13 +131,13 @@ class Api:
                 try:
                     core.resolve_latest(a)
                 except Exception as e:  # noqa: BLE001
-                    a.resolve_error = str(e)[:160]
+                    a.resolve_error = core.friendly(str(e))[:160]
                     log.warning("resolve %s failed: %s", a.id, e)
         except Exception as e:  # noqa: BLE001
             cat = self._catalog
-            errors[sources.OFFICIAL_ID] = str(e)[:160]
+            errors[sources.OFFICIAL_ID] = core.friendly(str(e))[:160]
             if not cat:
-                self.push("catalog_error", str(e))
+                self.push("catalog_error", core.friendly(str(e)))
         # 用户源：几个一起拉
         from concurrent.futures import ThreadPoolExecutor
         user = sources.load()
@@ -272,7 +272,7 @@ class Api:
                     last = a.id
                     log.info("custom ipa added %s %s %s", a.name, a.bundle_id, a.latest_version)
                 except Exception as e:  # noqa: BLE001
-                    errs.append(f"{Path(p).name}：{e}")
+                    errs.append(f"{Path(p).name}：{e if isinstance(e, core.SignError) else core.friendly(str(e))}")
             self.push_custom(select=last)
             if errs:
                 self.push("toast", "没加进来：\n" + "\n".join(errs))
@@ -355,7 +355,7 @@ class Api:
                 os._exit(0)
             except Exception as e:  # noqa: BLE001
                 log.exception("self update failed")
-                self.push("self_update_progress", {"stage": "error", "msg": str(e)[:200]})
+                self.push("self_update_progress", {"stage": "error", "msg": core.friendly(str(e))[:200]})
         threading.Thread(target=work, daemon=True).start()
 
     def install(self, app_id, udid):
@@ -397,7 +397,9 @@ class Api:
             if m and m.isdigit():
                 self.push("progress", {"step": "install", "value": int(m) / 100})
             elif short:
-                self.push("log", short[:140])
+                short = core.progress_text(short)
+                if short:
+                    self.push("log", short[:140])
 
         step = "account"
         mode = certs.mode()
