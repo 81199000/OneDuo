@@ -492,6 +492,15 @@ _FRIENDLY = [
     (r"\b(?:bad|invalid|incorrect|expired) (?:2FA|verification|security|SMS) code\b|"
      r"\b(?:2FA|verification|security|SMS) code (?:is )?(?:invalid|incorrect|expired)\b",
      "验证码不对或已过期，重新获取"),
+    # 未激活的账号苹果会回 -20755 或 -20970，文案都是「This Apple Account is not active」，要排在 -20970 账号名不认之前
+    (r"-20755|Apple Account is not active",
+     "这个 Apple ID 还没激活或已被停用：先在 iPhone 或 appleid.apple.com 上登录一次，按提示补全资料/同意条款后再试"),
+    # -20970「Your account information was entered incorrectly」：苹果找不到这个账号名（与密码无关）
+    (r"-20970|account information was entered incorrectly",
+     "苹果找不到这个 Apple ID：检查账号有没有输错；用手机号登录要带国家码（如 +8613812345678），也可以改填 Apple ID 邮箱"),
+    # 苹果登录服务器回 503/429：短时间内失败次数太多被限流，或网络代理被拦
+    (r"HTTP request error (?:503|429)\b[^\n]*gsa\.apple\.com",
+     "苹果登录服务暂时拒绝了请求（登录太频繁会被限流），等 15 分钟左右再试；开了代理/VPN 的话先关掉"),
     (r"\bAuthentication SRP error -20101\b|\binvalid (?:Apple ID )?credentials\b|"
      r"\b(?:incorrect|invalid) (?:Apple ID or )?password\b|\bpassword (?:is )?(?:incorrect|invalid)\b",
      "Apple ID 或密码不对"),
