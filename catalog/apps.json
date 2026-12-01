@@ -2,8 +2,8 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.1",
-    "notes": "登录时分清是密码错了还是验证码没通过；导入 p12 证书时，密码前后多了空格也能导入；「我的反馈」里能看到每条反馈的处理进度（待审查、调查中、已修复、已发布）。",
+    "latest": "0.3.2",
+    "notes": "登录或安装出错时，提示都改成中文并说明怎么处理：比如 Apple ID 输错、账号没激活、登录太频繁被苹果限流、网络超时、手机断开连接等；安装过程中的进度文字也改成了中文。",
     "download": {
       "gitee": "https://oneduo.app/#download",
       "github": "https://oneduo.app/#download",
@@ -11,14 +11,14 @@
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.1-macos-universal.zip",
-        "size": 30026784,
-        "sha256": "a4bf1966da2cd3086293d67aa3556448d994f811d114d16942180e3cf4586da9"
+        "name": "OneDuo-0.3.2-macos-universal.zip",
+        "size": 30029071,
+        "sha256": "fba32be6162e86f88850ad8370345be26709c9eae8941ac90ca162dbc6957719"
       },
       "windows": {
-        "name": "OneDuo-0.3.1-windows-x64-setup.exe",
-        "size": 49992138,
-        "sha256": "3bf903f8ecbbff85de0437eeee810dc2fb3f37bff5c045fb5b59ae948068814e"
+        "name": "OneDuo-0.3.2-windows-x64-setup.exe",
+        "size": 49997899,
+        "sha256": "f633f532cc353520ddf56f0ca25da3145b09aad06920de5247a4022f4793d020"
       }
     }
   },
