@@ -41,22 +41,6 @@
       ]
     },
     {
-      "id": "douduo-beta",
-      "name": "DouDuo 测试版",
-      "subtitle": "新功能先上，可能不稳定",
-      "description": "DouDuo 的测试版，和正式版是两个独立的 App，可以同时安装（需要单独登录）。新功能先在这里试，稳定后进正式版。",
-      "bundle_id": "me.rrmm.douduo.beta",
-      "icon": "icons/douduo-beta.png",
-      "repo": "",
-      "asset_pattern": "DouDuo-*-unsigned.ipa",
-      "min_ios": "26.0",
-      "homepage": "https://github.com/81199000/DouDuo/releases",
-      "gitee_repo": "",
-      "sources": [
-        "https://dl.oneduo.app/douduo-beta/douduo-beta.json"
-      ]
-    },
-    {
       "id": "guoduo",
       "name": "GuoDuo",
       "subtitle": "原生 SwiftUI 的红果短剧客户端",
