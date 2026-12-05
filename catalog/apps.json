@@ -2,8 +2,8 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.2",
-    "notes": "登录或安装出错时，提示都改成中文并说明怎么处理：比如 Apple ID 输错、账号没激活、登录太频繁被苹果限流、网络超时、手机断开连接等；安装过程中的进度文字也改成了中文。",
+    "latest": "0.3.3",
+    "notes": "本次更新修复了 Windows 端多次更新失败的问题，现在万一更新没成功，也会告诉你原因。详情页的安装按钮固定在底部，不会再被长文字挡住。写到一半的反馈内容，切换页面后也会保留，不用重新输入。",
     "download": {
       "gitee": "https://oneduo.app/#download",
       "github": "https://oneduo.app/#download",
@@ -11,14 +11,14 @@
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.2-macos-universal.zip",
-        "size": 30029071,
-        "sha256": "fba32be6162e86f88850ad8370345be26709c9eae8941ac90ca162dbc6957719"
+        "name": "OneDuo-0.3.3-macos-universal.zip",
+        "size": 29971967,
+        "sha256": "49a4920869b600f7e3fc4681c7c9840f74a50c8a9e27c3f1611057d219a5b3ed"
       },
       "windows": {
-        "name": "OneDuo-0.3.2-windows-x64-setup.exe",
-        "size": 49997899,
-        "sha256": "f633f532cc353520ddf56f0ca25da3145b09aad06920de5247a4022f4793d020"
+        "name": "OneDuo-0.3.3-windows-x64-setup.exe",
+        "size": 49936511,
+        "sha256": "cdd274005fbc18629e6e487ff2ecceacf21e8a3ff8f24a4e1b65cd5a71c06411"
       }
     }
   },
