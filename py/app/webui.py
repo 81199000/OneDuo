@@ -52,6 +52,7 @@ class Api:
         self._login = None
         self._login_ready = threading.Event()
         self._last_push: dict[str, float] = {}
+        self._upd_failed = False   # 更新脚本失败后带 --update-failed 重开时为 True
 
     # MARK: Python → JS
 
@@ -84,6 +85,10 @@ class Api:
 
     def version(self):
         return core.VERSION
+
+    def update_failed(self):
+        """界面就绪后查：这次启动是不是更新失败重开进来的"""
+        return self._upd_failed
 
     def load(self):
         """读官方源（catalog）+ 用户加的软件源，图标和最新版本逐个推给界面（后台线程）"""
@@ -656,6 +661,11 @@ def main():
     selfupdate.cleanup_old()
     api._pilot.enabled = core.get_pref("autopilot", True)
     api._pilot.start()
+
+    # 更新脚本失败后会带着 --update-failed 重新打开：界面就绪后弹原因提示（见 index.html pywebviewready）
+    api._upd_failed = "--update-failed" in sys.argv
+    if api._upd_failed:
+        log.warning("relaunched after update failure")
 
     def bind_drop(window):
         from webview.dom import DOMEventHandler

@@ -122,21 +122,32 @@ def launch_installer(pkg: Path) -> None:
 
 def _launch_windows(setup: Path) -> None:
     """等本进程退出 → 以管理员身份静默覆盖安装（会弹一次 UAC）→ 安装包装完自己用原用户身份重新打开一键签。
-    UAC 点了「否」或安装失败，就重新打开旧版。"""
+    用户取消 UAC、安装器没装上或异常退出，都记日志并弹一次提示，不再无声无息地回到旧版。"""
     pid = os.getpid()
     exe = Path(sys.executable)
     ps1 = Path(tempfile.gettempdir()) / "oneduo-update.ps1"
     q = lambda p: str(p).replace("'", "''")  # noqa: E731  PowerShell 单引号字符串转义
+    log_path = q(core.data_dir() / "update.log")
     ps1.write_text(
         "$ErrorActionPreference = 'SilentlyContinue'\r\n"
+        f"$log = '{log_path}'\r\n"
+        "function Write-Note($m) { Add-Content -LiteralPath $log -Value ((Get-Date -Format 'MM-dd HH:mm:ss') + ' ' + $m) -Encoding UTF8 }\r\n"
+        "Write-Note 'update script start'\r\n"
         f"while (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{ Start-Sleep -Milliseconds 500 }}\r\n"
         "$ok = $false\r\n"
+        "$msg = ''\r\n"
         # 只等安装包本身（Start-Process -Wait 会连它拉起的新一键签一起等，脚本就一直挂着）
         f"try {{ $si = New-Object System.Diagnostics.ProcessStartInfo '{q(setup)}'; "
         "$si.Arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOCANCEL /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS'; "
         "$si.Verb = 'runas'; $si.UseShellExecute = $true; $p = [System.Diagnostics.Process]::Start($si); $p.WaitForExit(); "
-        "$ok = ($p.ExitCode -eq 0) } catch { $ok = $false }\r\n"
-        f"if (-not $ok) {{ Start-Process -FilePath '{q(exe)}' }}\r\n"
+        "if ($p.ExitCode -eq 0) { $ok = $true; Write-Note 'installer exit 0' } "
+        "else { $msg = 'installer exit ' + $p.ExitCode; Write-Note ('installer exit ' + $p.ExitCode) } } "
+        "catch { $msg = $_.Exception.Message; Write-Note ('launcher exception: ' + $_.Exception.Message) }\r\n"
+        "if (-not $ok) {\r\n"
+        "  Write-Note ('update failed: ' + $msg)\r\n"
+        f"  Start-Process '{q(exe)}' -ArgumentList '--update-failed'\r\n"
+        "  Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force; exit 1 }\r\n"
+        "Write-Note 'update ok'\r\n"
         "Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force\r\n",
         encoding="utf-8-sig")   # 带 BOM：路径里有中文，Windows PowerShell 5.1 才按 UTF-8 读
     base = 0x00000200 | 0x08000000   # CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
