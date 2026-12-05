@@ -28,6 +28,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 WizardStyle=modern
 CloseApplications=yes
+; 6.7.0 引入的 RedirectionGuard 会破坏 runasoriginaluser 启动的子进程（静默更新后重开一键签），
+; 6.7.4 才修；这里直接关掉，等打包机升到 6.7.4+ 再去掉
+RedirectionGuard=no
 
 [Languages]
 Name: "chs"; MessagesFile: "ChineseSimplified.isl"
