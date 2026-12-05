@@ -83,7 +83,8 @@
   .bar > * { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
   .msg { margin-top: 14px; font-size: 13.5px; white-space: pre-line; min-height: 22px; color: var(--sub); }
   .msg.err { color: var(--accent); } .msg.ok { color: var(--ok); }
-  .actions { margin-top: auto; display: flex; justify-content: flex-end; padding-top: 16px; }
+  .dbody { flex: 1; min-height: 0; overflow-y: auto; }
+  .actions { margin-top: auto; flex: none; display: flex; justify-content: flex-end; padding-top: 16px; }
   button.go { background: var(--accent); color: #fff; border: 0; border-radius: 12px; font-size: 16px; font-weight: 700;
     padding: 12px 34px; cursor: pointer; font-family: inherit; }
   button.go:disabled { background: #3a3b40; color: #8a8b92; cursor: default; }
@@ -590,7 +591,7 @@ function renderFb() {
   let form;
   if (FB.sup) {
     form = `<div class="panel"><h3>补充说明 <span class="tag">${esc(FB.sup)}</span></h3><p>写一下具体怎么操作出的问题，最好附一段录屏。</p>
-      <textarea class="fbtext" id="fbSupText" placeholder="具体是怎么操作的？第几步出的问题？">${esc(FB.text)}</textarea>${attach}
+      <textarea class="fbtext" id="fbSupText" oninput="FB.text=this.value" placeholder="具体是怎么操作的？第几步出的问题？">${esc(FB.text)}</textarea>${attach}
       <div style="display:flex;gap:10px;align-items:center">${btn}<span class="link" style="margin-top:14px" onclick="FB.sup=null;FB.images=[];FB.video=null;renderFb()">取消</span></div></div>`;
   } else if (FB.done) {
     form = `<div class="panel" style="text-align:center;padding:26px"><h3 style="font-size:18px">✅ 已提交</h3>
@@ -599,7 +600,7 @@ function renderFb() {
   } else {
     form = `<div class="panel"><h3>遇到了什么问题</h3><p>写清楚在哪一步、做了什么、出现了什么。内容只有开发者能看到。</p>
       <div class="fbseg">${kinds}</div>
-      <textarea class="fbtext" id="fbText" maxlength="2000" placeholder="${FB.kind === "bug" ? "例如：点一键安装后卡在「签名」那一步，等了 5 分钟没反应" : "说说你的想法"}">${esc(FB.text)}</textarea>
+      <textarea class="fbtext" id="fbText" maxlength="2000" oninput="FB.text=this.value" placeholder="${FB.kind === "bug" ? "例如：点一键安装后卡在「签名」那一步，等了 5 分钟没反应" : "说说你的想法"}">${esc(FB.text)}</textarea>
       <h3 style="margin-top:14px">截图 / 视频</h3><p>最多 3 张截图和 1 段视频。超过 10MB 的视频提交时会自动压缩（Mac）。</p>${attach}
       <h3 style="margin-top:14px">电脑</h3><p>已自动填好，不对可以直接改。</p>
       <div class="fbgrid"><span>电脑</span><input id="fbDev" value="${esc(FB.device || "")}" oninput="FB.device=this.value">
@@ -753,12 +754,14 @@ function renderDetail() {
     <div class="head">${iconHTML(a, true)}
       <div><h2>${esc(a.name)}${a.custom ? '<span class="tag">本地 IPA</span>' : ""}</h2><div class="meta">${ver}${size}${minos}</div>
       ${a.homepage ? `<span class="link" onclick="api().open_url('${esc(a.homepage)}')">项目主页</span>` : ""}</div></div>
+    <div class="dbody">
     <div class="desc" style="max-height:110px;overflow:auto;white-space:pre-line">${a.custom ? "包名 " + esc(a.bundle_id) + "\n免费 Apple ID 签名后包名会加上你的团队后缀，跟原版 App 并存。" : esc(a.description)}</div>
     ${whatsNewHTML(a, S.installs.some(i => i.app_id === a.id && i.latest && i.version && i.latest !== i.version))}
     <div class="note" style="margin-bottom:4px">签名方式：${curCert() ? "证书 · " + esc(curCert().team_name || curCert().name) : "免费 Apple ID（7 天，最多 3 个 App）"} <span class="link" onclick="showTab('set')">更换</span></div>
     <ul class="steps">${steps().map(([k,t]) => `<li id="st-${k}"><span class="dot"></span><span>${t}</span><span class="note"></span></li>`).join("")}</ul>
     <div class="bar"><i></i></div>
     <div class="msg" id="msg"></div>
+    </div>
     <div class="actions">${a.custom ? `<button class="ghostbtn" onclick="removeCustom('${a.id}')">从列表移除</button>` : ""}<button class="go" id="go" onclick="go()" ${a.has_asset === false || a.unsupported ? "disabled" : ""}>${a.unsupported ? "不支持" : a.has_asset === false ? "暂无安装包" : "一键安装"}</button></div>`;
   if (S.dev) setStep("device", "ok", S.dev.name);
 }
