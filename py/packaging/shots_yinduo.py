@@ -4,7 +4,7 @@
   cd py && ONETAP_DATA_DIR=<临时目录> python3 packaging/shots_yinduo.py <输出目录>
 
 流程：打开「我的手机」→ 点「音多账号登录」→ 自动发现 → 出码 → QQ 切微信 → 已扫码 → 已登录 → 汽水手机号登录 → 全部完成。
-每一步截一张窗口图（macOS 用 WKWebView 自己的快照，锁屏也能截；Windows 用 PIL.ImageGrab，没有就跳过）。
+每一步截一张窗口图（macOS 用 WKWebView 自己的快照，锁屏也能截；Windows 用 PrintWindow 只截本窗口，需要 pillow）。
 模拟「装完音多自动弹出」：带 --after 时不点按钮，直接推 yinduo_login 事件（和安装成功时一样）。
 """
 import json
@@ -55,6 +55,40 @@ def _snap_mac(win, p):
     p.write_bytes(box["png"])
 
 
+def _snap_win(p):
+    """Windows：按标题找到窗口，用 PrintWindow(PW_RENDERFULLCONTENT) 截客户区，被别的窗口挡住也截得到"""
+    import ctypes
+    from ctypes import wintypes
+    from PIL import Image
+    u32, g32 = ctypes.windll.user32, ctypes.windll.gdi32
+    hwnd = u32.FindWindowW(None, TITLE)
+    if not hwnd:
+        raise RuntimeError("window not found")
+    rc = wintypes.RECT()
+    u32.GetClientRect(hwnd, ctypes.byref(rc))
+    w, h = rc.right - rc.left, rc.bottom - rc.top
+    hdc = u32.GetDC(hwnd)
+    mdc = g32.CreateCompatibleDC(hdc)
+    bmp = g32.CreateCompatibleBitmap(hdc, w, h)
+    g32.SelectObject(mdc, bmp)
+    ok = u32.PrintWindow(hwnd, mdc, 3)            # PW_CLIENTONLY | PW_RENDERFULLCONTENT
+
+    class BITMAPINFOHEADER(ctypes.Structure):
+        _fields_ = [("biSize", wintypes.DWORD), ("biWidth", wintypes.LONG), ("biHeight", wintypes.LONG),
+                    ("biPlanes", wintypes.WORD), ("biBitCount", wintypes.WORD), ("biCompression", wintypes.DWORD),
+                    ("biSizeImage", wintypes.DWORD), ("biXPelsPerMeter", wintypes.LONG), ("biYPelsPerMeter", wintypes.LONG),
+                    ("biClrUsed", wintypes.DWORD), ("biClrImportant", wintypes.DWORD)]
+    bi = BITMAPINFOHEADER(ctypes.sizeof(BITMAPINFOHEADER), w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
+    buf = ctypes.create_string_buffer(w * h * 4)
+    g32.GetDIBits(mdc, bmp, 0, h, buf, ctypes.byref(bi), 0)
+    g32.DeleteObject(bmp)
+    g32.DeleteDC(mdc)
+    u32.ReleaseDC(hwnd, hdc)
+    if not ok:
+        raise RuntimeError("PrintWindow failed")
+    Image.frombuffer("RGBA", (w, h), buf.raw, "raw", "BGRA", 0, 1).convert("RGB").save(p)
+
+
 def shot(win, name):
     time.sleep(0.6)
     # 截图里不能出现真实账号：底栏 Apple ID 换成示例
@@ -64,8 +98,7 @@ def shot(win, name):
         if sys.platform == "darwin":
             _snap_mac(win, p)
         else:
-            from PIL import ImageGrab
-            ImageGrab.grab(bbox=(win.x, win.y, win.x + win.width, win.y + win.height), all_screens=True).save(p)
+            _snap_win(p)
     except Exception as e:  # noqa: BLE001
         print("  截图失败", name, e)
         p = None
@@ -103,6 +136,9 @@ def flow(win):
         wait(win, "YD.phase === 'panel'", 40, "发现手机")
         addr = js(win, "YD.addr")
         print("  发现并连上：", addr, js(win, "YD.device"))
+        mock(addr, "/mock/reset")                       # mock 会保留上一轮的登录状态，重来一遍
+        js(win, f"ydConnect({json.dumps(addr)})")
+        time.sleep(1)
         wait(win, "['qishui','netease','qq','kugou','bodian'].every(k => YD.p[k].loggedIn || YD.p[k].image)", 20, "五家出码")
         shot(win, "五家出码")
         js(win, "ydChannel('wechat')")

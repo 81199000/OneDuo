@@ -64,7 +64,8 @@ class TestAgainstMock(unittest.TestCase):
         port = s.getsockname()[1]
         s.close()
         cls.proc = subprocess.Popen([sys.executable, str(ROOT / "scripts" / "mock_yinduo_login.py"), "--manual", "--no-bonjour",
-                                     "--port", str(port), "--lifetime", "60"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                                     "--port", str(port), "--lifetime", "60"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                    encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         line = cls.proc.stdout.readline()
         cls.base = "http://127.0.0.1:" + line.split("http://", 1)[1].split()[0].rsplit(":", 1)[1]
         for _ in range(50):
