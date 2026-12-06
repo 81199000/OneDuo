@@ -495,7 +495,14 @@ async function doMove() {
     nasDone(r); return;
   }
   const u = $("nasUser").value.trim(), pw = $("nasPw").value;
-  if (!u || !pw) { $("moveErr").textContent = "请填 NAS 的登录账号和密码"; $("moveGo").disabled = false; return; }
+  if (!u || !pw) {
+    // 没填账号：可能是已手动部署好一键签 NAS 版的非群晖 NAS，先直接试着搬
+    $("moveGo").textContent = "正在搬…";
+    const r = await api().move_to_nas(a, "");
+    $("moveGo").disabled = false; $("moveGo").textContent = "开始安装";
+    if (r.ok) { nasDone(r); return; }
+    $("moveErr").textContent = "群晖请填 NAS 的登录账号和密码自动安装；其他 NAS 先手动部署一键签 NAS 版。" + r.error; return;
+  }
   $("moveGo").textContent = "安装中…"; $("nasCred").style.display = "none"; $("nasSteps").innerHTML = "";
   api().install_to_nas(a, u, pw, $("nasOtp").value.trim());
 }

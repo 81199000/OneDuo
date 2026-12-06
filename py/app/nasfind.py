@@ -57,7 +57,7 @@ def _probe(host: str):
     if _open(8686, host):
         try:
             if _get(f"http://{host}:8686/api/ping").get("oneduo"):
-                out = {"host": host, "kind": "oneduo", "name": "一键签 NAS 版（已安装）"}
+                out = {"host": host, "kind": "oneduo", "name": "一键签 NAS 版（已安装）", "installed": True}
         except Exception:  # noqa: BLE001
             pass
     for scheme, port in (("http", 5000), ("https", 5001)):

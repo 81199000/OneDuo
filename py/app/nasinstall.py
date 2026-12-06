@@ -322,6 +322,14 @@ def image_file(arch: str, progress: Callable[[float], None]) -> tuple[Path, str]
     return dest, f"{IMAGE_REPO}:{ver}"
 
 
+def _oneduo_ready(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url + "/api/ping", timeout=4) as resp:
+            return bool(json.loads(resp.read().decode("utf-8", "replace")).get("oneduo"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def install(addr: str, user: str, password: str, otp: str = "",
             step: Callable[[str, str], None] = lambda k, t: None,
             progress: Callable[[float], None] = lambda p: None) -> dict:
@@ -332,7 +340,15 @@ def install(addr: str, user: str, password: str, otp: str = "",
         host, p = host.rsplit(":", 1)
         port = int(p)
     step("connect", "连接 NAS…")
-    nas = Synology(host, port)
+    try:
+        nas = Synology(host, port)
+    except core.SignError:
+        # 不是群晖（绿联、飞牛、威联通等）：已手动部署了一键签 NAS 版就直接去搬手机
+        url = f"http://{host}:{APP_PORT}"
+        if _oneduo_ready(url):
+            return {"ok": True, "url": url, "model": "", "project": None}
+        raise core.SignError(f"{host} 不是群晖（5000/5001 没有群晖管理页面），自动安装目前只支持群晖。"
+                             f"其他 NAS 先在自带的 Docker 里按教程装好一键签 NAS 版（端口 {APP_PORT}），再点「装到 NAS」搬手机")
     step("login", "登录 NAS…")
     nas.login(user, password, otp)
     try:
