@@ -21,7 +21,7 @@ try:
 except ImportError:         # pragma: no cover
     webview = None
 
-from . import autopilot, certs, selfupdate, sources, core, feedback
+from . import autopilot, certs, selfupdate, sources, core, feedback, yinduo
 
 # 日志：~/Library/Logs/OneTapInstall.log（Windows 在 %APPDATA%\\OneTapInstall），闪退也能事后查
 LOG_PATH = (Path.home() / "Library" / "Logs" / "OneTapInstall.log") if sys.platform == "darwin" else core.data_dir() / "OneTapInstall.log"
@@ -465,6 +465,15 @@ class Api:
             autopilot.record(udid, dev_name, a, mode)
             self.push_installs()
             self.push("done")
+            # 装的是音多：直接切到「音多账号登录」，电脑上扫码登录各家音乐账号
+            bid = a.bundle_id
+            if not bid and a.local_path:
+                try:
+                    bid = core.inspect_ipa(str(ipa)).get("bundle_id", "")
+                except Exception:  # noqa: BLE001
+                    bid = ""
+            if yinduo.is_yinduo(bid):
+                self.push("yinduo_login", {"device": dev_name})
         except Exception as e:  # noqa: BLE001
             log.exception("install failed")
             msg = str(e) if isinstance(e, core.SignError) else core.friendly(str(e))
@@ -578,6 +587,52 @@ class Api:
 
     def nas_addr(self):
         return core.get_pref("nas_addr", "") or ""
+
+    # MARK: 音多账号登录（yinduo.py：手机上的音多在局域网出各家二维码，电脑窗口里显示）
+
+    @staticmethod
+    def _yd(fn, *args):
+        try:
+            return {"ok": True, **fn(*args)}
+        except yinduo.YinduoError as e:
+            return {"ok": False, "error": str(e), "code": e.code}
+        except Exception as e:  # noqa: BLE001
+            log.exception("yinduo %s", getattr(fn, "__name__", fn))
+            return {"ok": False, "error": core.friendly(str(e))[:200], "code": type(e).__name__}
+
+    def yd_find(self):
+        """找局域网里开着「电脑扫码登录」页的音多（Bonjour + 扫 8899）"""
+        try:
+            r = yinduo.find()
+        except Exception:  # noqa: BLE001
+            log.exception("yinduo find")
+            r = []
+        log.info("yinduo find: %d", len(r))
+        return r
+
+    def yd_last(self):
+        return core.get_pref("yinduo_addr", "") or ""
+
+    def yd_info(self, addr):
+        def work():
+            base = yinduo.normalize(addr)
+            j = yinduo.info(base)
+            core.set_pref("yinduo_addr", base)
+            return {"addr": base, "device": j.get("device") or "", "build": str(j.get("build") or ""),
+                    "platforms": j.get("platforms") or []}
+        return self._yd(work)
+
+    def yd_qr(self, addr, platform, channel=""):
+        return self._yd(yinduo.qr, yinduo.normalize(addr), platform, channel or "")
+
+    def yd_poll(self, addr, platform, token):
+        return self._yd(yinduo.poll, yinduo.normalize(addr), platform, token)
+
+    def yd_sms_send(self, addr, phone):
+        return self._yd(yinduo.sms_send, yinduo.normalize(addr), phone)
+
+    def yd_sms_login(self, addr, phone, code):
+        return self._yd(yinduo.sms_login, yinduo.normalize(addr), phone, code)
 
     # MARK: 问题反馈（feedback.py；后端同 App 内反馈）
 
