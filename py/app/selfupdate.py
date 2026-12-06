@@ -167,8 +167,57 @@ def _app_bundle() -> Path:
     raise RuntimeError("找不到 .app 路径")
 
 
+_MOVE_HINT = "请把一键签拖到「应用程序」文件夹，从那里打开后再点更新"
+
+
+def _untranslocate(app: Path) -> Path:
+    """没被系统挪过直接返回；被 Gatekeeper「App 转移」挂到只读临时目录运行时，找回 App 实际所在的位置
+    （只读目录里换不了文件，脚本 mv 失败后会把旧版原样打开）"""
+    if "/AppTranslocation/" not in str(app):
+        return app
+    try:
+        import ctypes
+        cf = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+        sec = ctypes.CDLL("/System/Library/Frameworks/Security.framework/Security")
+        cf.CFURLCreateFromFileSystemRepresentation.restype = ctypes.c_void_p
+        cf.CFURLCreateFromFileSystemRepresentation.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_bool]
+        cf.CFURLGetFileSystemRepresentation.restype = ctypes.c_bool
+        cf.CFURLGetFileSystemRepresentation.argtypes = [ctypes.c_void_p, ctypes.c_bool, ctypes.c_char_p, ctypes.c_long]
+        cf.CFRelease.argtypes = [ctypes.c_void_p]
+        orig_for = sec.SecTranslocateCreateOriginalPathForURL
+        orig_for.restype = ctypes.c_void_p
+        orig_for.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        raw = str(app).encode("utf-8")
+        url = cf.CFURLCreateFromFileSystemRepresentation(None, raw, len(raw), True)
+        orig = orig_for(url, None) if url else None
+        buf = ctypes.create_string_buffer(4096)
+        ok = bool(orig) and cf.CFURLGetFileSystemRepresentation(orig, True, buf, len(buf))
+        if orig:
+            cf.CFRelease(orig)
+        if url:
+            cf.CFRelease(url)
+        p = Path(buf.value.decode("utf-8")) if ok else None
+        if p and p.suffix == ".app" and "/AppTranslocation/" not in str(p) and p.exists():
+            log.info("app translocated, real path %s", p)
+            return p
+    except Exception as e:  # noqa: BLE001
+        log.warning("untranslocate failed: %s", e)
+    raise RuntimeError("系统把一键签放在临时只读位置运行，没法替换成新版：" + _MOVE_HINT)
+
+
+def _check_writable(app: Path) -> None:
+    """退出前先试写 App 所在目录：没权限就当场报错，不要退出后才替换失败、又把旧版打开"""
+    try:
+        probe = Path(tempfile.mkdtemp(prefix=".oneduo-update-", dir=app.parent))
+        probe.rmdir()
+    except OSError as e:
+        log.warning("app dir not writable %s: %s", app.parent, e)
+        raise RuntimeError(f"没有权限替换「{app.parent}」里的一键签：" + _MOVE_HINT) from e
+
+
 def _launch_macos(zip_path: Path) -> None:
-    app = _app_bundle()
+    app = _untranslocate(_app_bundle())
+    _check_writable(app)
     work = Path(tempfile.mkdtemp(prefix="oneduo-update-"))
     # 先解压并验证签名 / 公证，验过了才动旧版
     subprocess.run(["/usr/bin/ditto", "-x", "-k", str(zip_path), str(work)], check=True)

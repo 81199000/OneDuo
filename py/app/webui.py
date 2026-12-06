@@ -666,6 +666,12 @@ def main():
     api._upd_failed = "--update-failed" in sys.argv
     if api._upd_failed:
         log.warning("relaunched after update failure")
+        # 失败原因（安装器退出码 / UAC 取消）只写在 update.log，问题上报只带主日志：抄最后几行过来
+        try:
+            for ln in (core.data_dir() / "update.log").read_text("utf-8-sig", "replace").splitlines()[-6:]:
+                log.warning("update.log: %s", ln.strip())
+        except OSError:
+            pass
 
     def bind_drop(window):
         from webview.dom import DOMEventHandler
