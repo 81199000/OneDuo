@@ -55,6 +55,22 @@
       "sources": [
         "https://dl.oneduo.app/guoduo/guoduo.json"
       ]
+    },
+    {
+      "id": "yinduo",
+      "name": "YinDuo",
+      "subtitle": "音多 · 音乐本无门户",
+      "description": "多平台音乐聚合播放器：汽水 · 网易云 · QQ · 酷狗 · 波点，还会继续增加。歌词落进鱼池，适配 iPhone Duo 折叠屏与普通 iPhone。",
+      "bundle_id": "me.rrmm.yinduo",
+      "icon": "icons/yinduo.png",
+      "repo": "",
+      "asset_pattern": "YinDuo-*-unsigned.ipa",
+      "min_ios": "17.0",
+      "homepage": "https://github.com/81199000/YinDuo",
+      "gitee_repo": "",
+      "sources": [
+        "https://dl.oneduo.app/yinduo/yinduo.json"
+      ]
     }
   ]
 }
