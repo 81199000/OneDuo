@@ -26,6 +26,9 @@ class FriendlyErrorTests(unittest.TestCase):
             ('Authentication extra step required: sa', '先完成额外验证'),
             ('Certificate error: Too many certificates and failed to revoke any', '开发证书已满'),
             ('Developer API error 9401 (HTTP Some(200)): Something went wrong [URL: https://x]', '苹果开发者服务报错（9401）：Something went wrong'),
+            ("Developer API error 4550 (HTTP Some(200)): You currently don't have access to this membership resource. "
+             "To resolve this issue, agree to the latest Program License Agreement in your developer account. [URL: https://x]",
+             '先同意最新的开发者协议'),
             ('Bad 2FA code', '验证码不对或已过期'),
             ('Incorrect verification code', '验证码不对或已过期'),
             ('Failed to get SMS 2FA code: I/O error', '没能读取验证码'),

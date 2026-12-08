@@ -445,17 +445,28 @@ class Device:
     model: str = ""
 
 
+_last_list_err = ""
+
+
 def list_devices() -> list[Device]:
     """连着的 iPhone / iPad：问 plumesign（usbmuxd，和爱思助手同一条通道；Mac / Windows 一样）"""
     exe = plumesign_path()
     if not exe:
         return []
+    global _last_list_err
     try:
-        out = subprocess.run([str(exe), "device", "--list"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
-                             env={**os.environ, "RUST_LOG": "error"},
-                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
-    except Exception:  # noqa: BLE001
-        return []
+        r = subprocess.run([str(exe), "device", "--list"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
+                           env={**os.environ, "RUST_LOG": "error"},
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        out = r.stdout
+        err = "" if r.returncode == 0 else _error_part((r.stderr or "") + "\n" + (r.stdout or "")).strip()[-400:]
+    except Exception as e:  # noqa: BLE001
+        out, err = "", f"device --list: {e}"
+    # 连不上 usbmuxd（Windows 的 Apple Mobile Device Service 没跑等）时界面只会显示「未连接手机」，原因记进日志，同一原因只记一次
+    if err != _last_list_err:
+        _last_list_err = err
+        if err:
+            logging.getLogger("onetap").warning("device list failed: %s", err)
     devs = []
     for line in out.splitlines():
         if line.startswith("PLUME_DEVICE "):
@@ -516,6 +527,10 @@ _FRIENDLY = [
     (r"extra step required",
      "苹果需要这个 Apple ID 先完成额外验证：在 iPhone「设置」或 appleid.apple.com 登录一次，按提示操作后再试"),
     (r"session has expired", "Apple ID 登录已过期：在「设置」里退出 Apple ID 后重新登录"),
+    # 4550：苹果更新了开发者协议，账号没同意前所有开发者接口都拒绝（免费账号也会遇到），重试没用
+    (r"Developer API error 4550\b|Program License Agreement",
+     "苹果要求这个 Apple ID 先同意最新的开发者协议：用它登录 developer.apple.com/account，"
+     "按页面提示同意协议后再点安装（免费账号也需要）"),
     # 要排在下面「too many → 最多 3 个 App」之前，否则会被误报
     (r"Too many certificates",
      "这个 Apple ID 的开发证书已满且没能自动清理：到 developer.apple.com 删掉旧证书，或换个 Apple ID"),
