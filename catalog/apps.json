@@ -25,7 +25,7 @@
   "apps": [
     {
       "id": "douduo",
-      "name": "DouDuo",
+      "name": "抖多",
       "subtitle": "原生 SwiftUI 的第三方抖音客户端",
       "description": "适配 iPhone Duo 折叠屏、iPad 与普通 iPhone。推荐 / 关注 / 直播整页上下滑，四种界面，后台播放与锁屏控制。",
       "bundle_id": "me.rrmm.douduo",
@@ -42,7 +42,7 @@
     },
     {
       "id": "guoduo",
-      "name": "GuoDuo",
+      "name": "果多",
       "subtitle": "原生 SwiftUI 的红果短剧客户端",
       "description": "适配 iPhone Duo 折叠屏、iPad 与普通 iPhone。推荐随机刷剧、弹幕热评、半折叠操作台。",
       "bundle_id": "me.rrmm.hongguo",
@@ -58,7 +58,7 @@
     },
     {
       "id": "yinduo",
-      "name": "YinDuo",
+      "name": "音多",
       "subtitle": "音多 · 音乐本无门户",
       "description": "多平台音乐聚合播放器：汽水 · 网易云 · QQ · 酷狗 · 波点，还会继续增加。歌词落进鱼池，适配 iPhone Duo 折叠屏与普通 iPhone。",
       "bundle_id": "me.rrmm.yinduo",
