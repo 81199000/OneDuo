@@ -6,7 +6,7 @@ CNXN → AUTH（RSA 签名，首次电视上弹「允许调试」）→ exec:cmd
 
 - 不加第三方依赖：RSA 用纯 Python（生成一次存 data_dir/adbkey，2048 位）
 - 安装包：dl.oneduo.app/guoduo/tv/latest.json（带 sha256，校验过才装）
-- 找电视：同网段 /24 并发探 5555；顺带探 8765（已装 GuoDuo TV 的会回 /api/pair/info）
+- 找电视：同网段 /24 并发探 5555；顺带探 8765（已装果多 TV 的会回 /api/pair/info）
 """
 from __future__ import annotations
 
@@ -309,7 +309,7 @@ class Adb:
 def _friendly(out: str) -> str:
     o = out.strip()
     if "UPDATE_INCOMPATIBLE" in o or "SIGNATURE" in o:
-        return "电视上已装的 GuoDuo TV 签名不同，请先在电视上卸载旧版再安装"
+        return "电视上已装的果多 TV 签名不同，请先在电视上卸载旧版再安装"
     if "INSUFFICIENT_STORAGE" in o:
         return "电视存储空间不足"
     if "VERSION_DOWNGRADE" in o:
@@ -380,11 +380,11 @@ def install(host: str, port: int = 5555, step=lambda k, t: None, progress=lambda
         if "versionName=" in out:
             before = out.split("versionName=", 1)[1].split()[0]
         m = _manifest()
-        step("download", f"下载 GuoDuo TV {m['version']}…")
+        step("download", f"下载果多 TV {m['version']}…")
         apk = _apk(m, lambda p: progress("download", p))
         step("install", f"装到 {title}…")
         adb.install(apk, lambda p: progress("install", p))
-        step("launch", "打开 GuoDuo TV…")
+        step("launch", "打开果多 TV…")
         launched = "Events injected" in adb.shell(f"monkey -p {PACKAGE} -c android.intent.category.LEANBACK_LAUNCHER 1")
         core.set_pref("tv_addr", host)
         return {"ok": True, "tv": title, "version": m["version"], "before": before, "launched": launched}

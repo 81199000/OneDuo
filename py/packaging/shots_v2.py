@@ -105,8 +105,8 @@ async def main():
         await snap("06-done")
         ver = await J("allApps().find(a=>a.id==='douduo').version || '1.6.4'")
         await J(f"""S.busy=false; S.installs=[
-            {{key:'a',name:'DouDuo',device:'我的 iPhone',version:'{ver}',days_left:6.2,expires_at:{NOW + 6.2 * 86400},auto:true,error:'',latest:'{ver}',running:false,app_id:'douduo',sign_mode:'apple_id'}},
-            {{key:'b',name:'DouDuo',device:'我的 iPad',version:'{ver}',days_left:1.4,expires_at:{NOW + 1.4 * 86400},auto:true,error:'',latest:'{ver}',running:false,app_id:'douduo',sign_mode:'apple_id'}}];
+            {{key:'a',name:'抖多',device:'我的 iPhone',version:'{ver}',days_left:6.2,expires_at:{NOW + 6.2 * 86400},auto:true,error:'',latest:'{ver}',running:false,app_id:'douduo',sign_mode:'apple_id'}},
+            {{key:'b',name:'抖多',device:'我的 iPad',version:'{ver}',days_left:1.4,expires_at:{NOW + 1.4 * 86400},auto:true,error:'',latest:'{ver}',running:false,app_id:'douduo',sign_mode:'apple_id'}}];
             S.autostart=true; showTab('mine'); 1""")
         await snap("07-my-phones")
         await J("showTab('apps'); S.sel=null; renderList(); $('detail').innerHTML='<div class=\"empty\">← 选一个 App</div>'; $('drop').classList.add('show'); 1")

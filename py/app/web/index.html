@@ -284,7 +284,7 @@
 
 <div class="mask" id="tvMask"><div class="dialog">
   <h3>装到电视</h3>
-  <p class="dim" style="margin-top:-4px">把 <b>GuoDuo TV</b>（红果短剧电视版）装到家里的安卓电视 / 盒子。电视和这台电脑要连同一个网络。</p>
+  <p class="dim" style="margin-top:-4px">把<b>果多 TV</b>（红果短剧电视版）装到家里的安卓电视 / 盒子。电视和这台电脑要连同一个网络。</p>
   <div class="safe" style="margin:10px 0"><div class="safe-note">第一次装要先打开电视的 ADB 调试：电视「设置 → 关于 → 连按版本号 7 次」打开开发者选项，再在「开发者选项」里打开 <b>ADB 调试 / 网络调试</b>。小米电视在「设置 → 账号与安全 → ADB 调试」。</div></div>
   <div id="tvPick"></div>
   <label>电视地址</label><input id="tvAddr" placeholder="例如 192.168.1.20（电视「设置 → 网络」里能看到）" spellcheck="false" autocomplete="off">
@@ -490,7 +490,7 @@ function renderMine() {
       <button class="smallbtn" onclick="openMove()">装到 NAS</button>
     </div>
     <div class="pilotbar" style="margin-top:12px">
-      <div class="t"><h3>装到电视</h3><p>把 GuoDuo TV（红果短剧电视版）装到家里的安卓电视 / 盒子：自动找局域网里的电视，一键下载安装并打开。</p></div>
+      <div class="t"><h3>装到电视</h3><p>把果多 TV（红果短剧电视版）装到家里的安卓电视 / 盒子：自动找局域网里的电视，一键下载安装并打开。</p></div>
       <button class="smallbtn" onclick="openTv()">装到电视</button>
     </div>
     <div class="pilotbar" style="margin-top:12px">
@@ -557,7 +557,7 @@ function nasDone(r) {
   api().open_url(r.url);
 }
 
-const TV_STEPS = [["connect","连接电视"],["approve","电视上点「允许」"],["download","下载 GuoDuo TV"],["install","安装"],["launch","打开"]];
+const TV_STEPS = [["connect","连接电视"],["approve","电视上点「允许」"],["download","下载果多 TV"],["install","安装"],["launch","打开"]];
 async function openTv() {
   $("tvErr").textContent = ""; $("tvGo").disabled = false; $("tvGo").textContent = "开始安装";
   $("tvSteps").style.display = "none"; $("tvSteps").innerHTML = ""; $("tvBar").style.display = "none";
@@ -568,7 +568,7 @@ async function openTv() {
   if (!list.length) { $("tvPick").innerHTML = '<div class="dim" style="font-size:13px">没自动找到：确认电视开着、已打开 ADB 调试，或手动填电视 IP</div>'; return; }
   $("tvPick").innerHTML = list.map(n => `<div class="srow" style="cursor:pointer" onclick="pickTv('${n.host}')">
     <span class="radio"></span><div class="t"><h4>${esc(n.name)} <span class="m" style="display:inline">${esc(n.host)}</span></h4>
-    <div class="m">${n.installed ? "已装 GuoDuo TV " + esc(n.installed) + "，可以重装 / 升级" : "可以安装"}</div></div></div>`).join("");
+    <div class="m">${n.installed ? "已装果多 TV " + esc(n.installed) + "，可以重装 / 升级" : "可以安装"}</div></div></div>`).join("");
   pickTv(($("tvAddr").value && list.some(n => n.host === $("tvAddr").value)) ? $("tvAddr").value : list[0].host);
 }
 function pickTv(host) {
@@ -592,7 +592,7 @@ function tvDone(r) {
   for (const [k] of TV_STEPS) $("ts-" + k) && ($("ts-" + k).className = "ok");
   $("tvBar").style.display = "none"; $("tvGo").disabled = false; $("tvGo").textContent = "完成";
   $("tvGo").onclick = () => { $("tvMask").classList.remove("show"); $("tvGo").onclick = doTv; };
-  const what = !r.before ? `装好了 GuoDuo TV ${r.version}` : r.before === r.version ? `重装了 GuoDuo TV ${r.version}` : `把 GuoDuo TV 从 ${r.before} 升级到 ${r.version}`;
+  const what = !r.before ? `装好了果多 TV ${r.version}` : r.before === r.version ? `重装了果多 TV ${r.version}` : `把果多 TV 从 ${r.before} 升级到 ${r.version}`;
   toast(`${r.tv}：${what}${r.launched ? "，已在电视上打开" : ""}`);
 }
 
@@ -897,7 +897,7 @@ function renderSet() {
   if (S.tab !== "set") return;
   const src = (S.sources.length ? S.sources : [{ id: "official", name: "一键签官方源", official: true }]).map(x => `
     <div class="srow"><div class="t"><h4>${esc(x.name)} ${x.official ? '<span class="tag">默认 · 不能删除</span>' : ""}</h4>
-      <div class="m">${x.official ? "DouDuo 等官方 App（Gitee）" : esc(x.url)}</div>
+      <div class="m">${x.official ? "抖多、果多、音多等官方 App（Gitee）" : esc(x.url)}</div>
       ${x.error ? `<div class="e">读取失败：${esc(x.error)}</div>` : ""}</div>
       <span class="m">${x.count ?? ""} 个 App</span>
       ${x.official ? "" : `<button class="smallbtn" onclick="if(confirm('删除这个软件源？已经装到手机上的 App 不受影响，但以后不会再自动更新。')) api().remove_source('${x.id}')">删除</button>`}
