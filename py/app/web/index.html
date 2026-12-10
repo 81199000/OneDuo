@@ -181,39 +181,6 @@
   .dialog button { border: 0; border-radius: 10px; padding: 9px 20px; font: inherit; font-weight: 600; cursor: pointer; }
   .dialog .ghost { background: transparent; color: var(--sub); }
   .dialog .primary { background: var(--accent); color: #fff; }
-  /* 音多账号登录 */
-  .dialog.wide { width: min(880px, 96vw); padding: 20px; }
-  .ydhead { display: flex; align-items: baseline; gap: 10px; }
-  .ydhead .m { color: var(--dim); font-size: 12.5px; margin-left: auto; }
-  .ydtip { background: #141518; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; font-size: 13.5px; color: var(--text); }
-  .ydtip .dim { color: var(--dim); font-size: 12px; margin-top: 4px; }
-  .ydcards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-  .ydc { background: #141518; border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 268px; }
-  .ydc.ok { border-color: #1f5a30; }
-  .ydcards.alldone .ydc { min-height: 0; }
-  .ydc h4 { font-size: 15px; font-weight: 700; }
-  .ydc .qr { width: min(132px, 100%); aspect-ratio: 1; height: auto; border-radius: 10px; background: #fff; padding: 6px; display: flex; align-items: center; justify-content: center; position: relative; }
-  .ydc .qr img { width: 100%; height: 100%; image-rendering: pixelated; }
-  .ydc .qr.ph { background: #1f2024; color: var(--dim); font-size: 12px; text-align: center; padding: 10px; }
-  .ydc .qr .cover { position: absolute; inset: 0; border-radius: 10px; background: rgba(255,255,255,.9); color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; gap: 4px; }
-  .ydc .st { font-size: 12.5px; color: var(--sub); text-align: center; min-height: 18px; }
-  .ydc .st.scan { color: #ff9f0a; } .ydc .st.ok { color: var(--ok); }
-  .ydc .er { color: var(--accent); font-size: 12px; text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
-  .ydc .er .ec, .ydbanner .ec { white-space: nowrap; }
-  .ydc .slot { height: 24px; display: flex; align-items: center; justify-content: center; }
-  .ydc .done { width: min(132px, 100%); aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
-  .ydc .done b { width: 56px; height: 56px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 32px; display: flex; align-items: center; justify-content: center; }
-  .ydc .done span { font-size: 13px; color: var(--text); text-align: center; word-break: break-all; }
-  .ydseg { display: flex; border: 1px solid #3a3b42; border-radius: 8px; overflow: hidden; }
-  .ydseg span { font-size: 11.5px; padding: 3px 7px; color: var(--sub); cursor: pointer; white-space: nowrap; }
-  .ydseg span.on { background: var(--accent); color: #fff; }
-  .ydc .sms { width: 100%; display: flex; flex-direction: column; gap: 6px; }
-  .ydc .sms input { width: 100%; background: #111214; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; -webkit-user-select: text; user-select: text; }
-  .ydc .sms button, .ydc .mini { border: 1px solid #3a3b42; background: transparent; color: var(--sub); border-radius: 8px; font: inherit; font-size: 12px; padding: 5px 8px; cursor: pointer; white-space: nowrap; }
-  .ydc .sms button.p { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-  .ydc .sms button:disabled { opacity: .5; cursor: default; }
-  .ydall { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #12301c; color: var(--ok); font-weight: 700; font-size: 15px; text-align: center; }
-  .ydbanner { margin-top: 10px; color: var(--accent); font-size: 13px; white-space: pre-line; }
 </style>
 </head>
 <body>
@@ -295,13 +262,6 @@
     <button class="primary" id="tvGo" onclick="doTv()">开始安装</button></div>
 </div></div>
 
-<div class="mask" id="ydMask"><div class="dialog wide">
-  <div class="ydhead"><h3>音多账号登录</h3><span class="m" id="ydDev"></span></div>
-  <div id="ydBody"></div>
-  <div class="row"><button class="ghost" id="ydBack" onclick="ydBackToFind()" style="display:none;margin-right:auto">换一台手机</button>
-    <button class="primary" id="ydClose" onclick="ydClose()">关闭</button></div>
-</div></div>
-
 <div class="mask" id="loginMask"><div class="dialog">
   <h3>登录 Apple ID</h3>
   <div class="safe">
@@ -380,7 +340,6 @@ window.onEvent = (ev, d) => {
   else if (ev === "nas_otp") { $("moveGo").disabled = false; $("moveGo").textContent = "继续"; $("nasCred").style.display = ""; $("nasOtpBox").style.display = ""; $("moveErr").textContent = d; $("nasSteps").style.display = "none"; setTimeout(() => $("nasOtp").focus(), 50); }
   else if (ev === "self_update") { openUpdate(d); }
   else if (ev === "self_update_progress") { updProgress(d); }
-  else if (ev === "yinduo_login") { openYinduo(true); }
 };
 
 let listTimer = null;
@@ -492,10 +451,6 @@ function renderMine() {
     <div class="pilotbar" style="margin-top:12px">
       <div class="t"><h3>装到电视</h3><p>把果多 TV（红果短剧电视版）装到家里的安卓电视 / 盒子：自动找局域网里的电视，一键下载安装并打开。</p></div>
       <button class="smallbtn" onclick="openTv()">装到电视</button>
-    </div>
-    <div class="pilotbar" style="margin-top:12px">
-      <div class="t"><h3>音多账号登录</h3><p>手机上打开音多的「电脑扫码登录」页，这里会自动找到它，汽水 / 网易云 / QQ / 酷狗 / 波点 五家的登录二维码直接显示在电脑上，用各家 App 扫一扫就行。</p></div>
-      <button class="smallbtn" onclick="openYinduo(false)">音多账号登录</button>
     </div>`}`;
 }
 
@@ -594,215 +549,6 @@ function tvDone(r) {
   $("tvGo").onclick = () => { $("tvMask").classList.remove("show"); $("tvGo").onclick = doTv; };
   const what = !r.before ? `装好了果多 TV ${r.version}` : r.before === r.version ? `重装了果多 TV ${r.version}` : `把果多 TV 从 ${r.before} 升级到 ${r.version}`;
   toast(`${r.tv}：${what}${r.launched ? "，已在电视上打开" : ""}`);
-}
-
-// ---- 音多账号登录（yinduo.py）：手机上的音多在局域网出各家二维码，这里显示、轮询 ----
-const YD_PLATS = [["qishui","汽水"],["netease","网易云"],["qq","QQ"],["kugou","酷狗"],["bodian","波点"]];
-const YD_QQ = [["qq","QQ"],["wechat","微信"],["qqmusic","QQ 音乐"]];
-const YD = { open: false, after: false, phase: "find", addr: "", device: "", build: "", list: [], finding: false, findTimer: null,
-  timer: null, ticking: false, fails: 0, banner: "", p: {}, sms: { phone: "", code: "", left: 0, timer: null, busy: false, err: "" }, lastInfo: 0 };
-const ydErr = (m, c) => esc(m || "出错了") + (c !== undefined && c !== null && c !== "" ? `<span class="ec">（错误码 ${esc(c)}）</span>` : "");
-
-async function openYinduo(after) {
-  if (SRV) return;
-  ydStop();
-  Object.assign(YD, { open: true, after: !!after, phase: "find", list: [], banner: "", p: {} });
-  $("ydMask").classList.add("show");
-  $("ydBack").style.display = "none"; $("ydDev").textContent = "";
-  YD.addr = await api().yd_last();
-  renderYdFind(); ydFindLoop();
-}
-function ydClose() { ydStop(); YD.open = false; $("ydMask").classList.remove("show"); }
-function ydStop() {
-  clearTimeout(YD.findTimer); YD.findTimer = null; clearInterval(YD.timer); YD.timer = null;
-  clearInterval(YD.sms.timer); YD.sms.timer = null; YD.sms.left = 0;
-}
-function ydBackToFind() { ydStop(); YD.phase = "find"; YD.list = []; YD.banner = ""; $("ydBack").style.display = "none"; $("ydDev").textContent = ""; renderYdFind(); ydFindLoop(); }
-
-// 找手机：反复找，找到一台能连上的就直接连；多台让用户选
-async function ydFindLoop() {
-  if (!YD.open || YD.phase !== "find") return;
-  YD.finding = true; renderYdFind();
-  let list = [];
-  try { list = await api().yd_find(); } catch (e) {}
-  if (!YD.open || YD.phase !== "find") return;
-  YD.finding = false; YD.list = list; renderYdFind();
-  const good = list.filter(x => !x.error);
-  if (good.length === 1) return ydConnect(good[0].addr);
-  YD.findTimer = setTimeout(ydFindLoop, good.length > 1 ? 8000 : 2500);
-}
-function renderYdFind() {
-  if (YD.phase !== "find") return;
-  const tip = YD.after ? "在手机上打开音多（会自动显示登录页）" : "在手机上打开音多的「电脑扫码登录」页";
-  const trust = YD.after ? `<div class="dim">第一次打不开音多？先在手机「设置 → 通用 → VPN 与设备管理」里信任开发者（需要的话再打开开发者模式），然后再打开音多。</div>` : "";
-  const rows = YD.list.map(x => `<div class="srow" style="cursor:pointer" onclick="ydConnect('${esc(x.addr)}')">
-      <span class="radio"></span><div class="t"><h4>${esc(x.device || x.name)} <span class="m" style="display:inline">${esc(x.addr.replace(/^http:\/\//, ""))}${x.build ? " · build " + esc(x.build) : ""}</span></h4>
-      <div class="m">${x.error ? `<span style="color:var(--accent)">${esc(x.error)}</span>` : `已登录 ${x.loggedIn || 0} / 5 家，点这里继续`}</div></div></div>`).join("");
-  const keep = document.activeElement && document.activeElement.id === "ydAddr";
-  const val = $("ydAddr") ? $("ydAddr").value : (YD.addr || "").replace(/^http:\/\//, "");
-  $("ydBody").innerHTML = `
-    <div class="ydtip">📱 ${tip}${trust}<div class="dim">手机和这台电脑要连同一个 Wi‑Fi。登录凭证只保存在手机上，电脑这边只显示二维码和登录状态。</div></div>
-    <div style="font-size:13px;color:var(--sub);margin:8px 0 4px">${YD.finding && !YD.list.length ? "正在找局域网里的音多…" : YD.list.length > 1 ? "找到多台手机，选一台：" : YD.list.length ? "找到了：" : "还没找到，正在继续找…"}</div>
-    ${rows}
-    <label style="display:block;color:var(--sub);font-size:12.5px;margin:14px 0 4px">找不到？手动填手机上显示的地址</label>
-    <div class="row2"><input id="ydAddr" placeholder="例如 192.168.1.23:8899" spellcheck="false" autocomplete="off" value="${esc(val)}">
-      <button class="smallbtn" onclick="ydConnect($('ydAddr').value)">连接</button></div>
-    <div class="ydbanner" id="ydFindErr">${YD.banner}</div>`;
-  if (keep) { const i = $("ydAddr"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
-  $("ydAddr").onkeydown = e => e.key === "Enter" && ydConnect($("ydAddr").value);
-}
-
-async function ydConnect(addr) {
-  if (!String(addr || "").trim()) { YD.banner = "请填手机上显示的地址"; return renderYdFind(); }
-  clearTimeout(YD.findTimer);
-  const r = await api().yd_info(addr);
-  if (!r.ok) { YD.banner = ydErr(r.error, r.code); renderYdFind(); YD.findTimer = setTimeout(ydFindLoop, 4000); return; }
-  YD.phase = "panel"; YD.addr = r.addr; YD.device = r.device; YD.build = r.build; YD.banner = ""; YD.fails = 0; YD.lastInfo = Date.now();
-  YD.p = {};
-  for (const [id, name] of YD_PLATS) {
-    const pi = (r.platforms || []).find(x => x.id === id) || {};
-    YD.p[id] = { name: pi.name || name, loggedIn: !!pi.loggedIn, nickname: pi.nickname || "", token: "", image: "", state: "", msg: "",
-                 err: "", code: null, expiresAt: 0, loading: false, channel: (YD.p[id] && YD.p[id].channel) || "qq", mode: "qr" };
-  }
-  $("ydDev").textContent = `${YD.device}${YD.build ? " · build " + YD.build : ""} · ${YD.addr.replace(/^http:\/\//, "")}`;
-  $("ydBack").style.display = "";
-  renderYdPanel(true);
-  for (const [id] of YD_PLATS) if (!YD.p[id].loggedIn) ydQr(id);
-  clearInterval(YD.timer); YD.timer = setInterval(ydTick, 2000);
-}
-
-async function ydQr(id) {
-  const p = YD.p[id]; if (!p || p.loggedIn) return;
-  p.loading = true; p.err = ""; p.code = null; p.state = ""; p.token = ""; renderYdCard(id);
-  const ch = id === "qq" ? p.channel : "";
-  const r = await api().yd_qr(YD.addr, id, ch);
-  if (YD.phase !== "panel" || YD.p[id] !== p || (id === "qq" && p.channel !== ch)) return;   // 中途切了渠道 / 换了手机
-  p.loading = false;
-  if (r.ok) { p.token = r.token; p.image = r.image; p.expiresAt = r.expiresAt || 0; p.state = "waiting"; }
-  else { p.image = ""; p.err = ydErr(r.error, r.code); }
-  renderYdCard(id);
-}
-
-// 每 2 秒：没登录的各家查一次状态；过期自动换新码；每 10 秒同步一次手机上的登录状态
-async function ydTick() {
-  if (YD.ticking || YD.phase !== "panel") return;
-  YD.ticking = true;
-  try {
-    const now = Date.now() / 1000;
-    let netErr = null;
-    await Promise.all(YD_PLATS.map(async ([id]) => {
-      const p = YD.p[id];
-      if (!p || p.loggedIn || p.loading || !p.token) return;
-      if (p.expiresAt && now > p.expiresAt + 1) return ydQr(id);
-      const tok = p.token;
-      const r = await api().yd_poll(YD.addr, id, tok);
-      if (YD.p[id] !== p || p.token !== tok) return;
-      if (!r.ok) { if (r.code === "network") netErr = r; else { p.err = ydErr(r.error, r.code); renderYdCard(id); } return; }
-      if (r.state === "loggedIn") { p.loggedIn = true; p.nickname = r.nickname || ""; p.token = ""; p.err = ""; }
-      else if (r.state === "expired") return ydQr(id);
-      else if (r.state === "error") { p.state = "error"; p.err = ydErr(r.message || "登录失败", r.code); }
-      else { p.state = r.state; p.msg = r.message || ""; p.err = ""; }
-      renderYdCard(id);
-    }));
-    if (netErr) { YD.fails++; YD.banner = ydErr(netErr.error, netErr.code); }
-    else { YD.fails = 0; YD.banner = ""; }
-    if (!netErr && Date.now() - YD.lastInfo > 10000) {
-      YD.lastInfo = Date.now();
-      const r = await api().yd_info(YD.addr);
-      if (r.ok) for (const pi of r.platforms) {
-        const p = YD.p[pi.id];
-        if (p && pi.loggedIn && !p.loggedIn) { p.loggedIn = true; p.nickname = pi.nickname || ""; p.token = ""; renderYdCard(pi.id); }
-      }
-    }
-    renderYdFoot();
-  } finally { YD.ticking = false; }
-}
-
-function renderYdPanel(full) {
-  if (YD.phase !== "panel") return;
-  if (full || !$("ydCards")) {
-    $("ydBody").innerHTML = `
-      <div class="ydtip">用各家 App 扫对应的二维码，在手机上确认后就登录好了。<div class="dim">二维码由手机上的音多生成，登录凭证只保存在手机上；音多的登录页 10 分钟后会自动关闭，关了在手机上重新打开即可。</div></div>
-      <div class="ydcards" id="ydCards">${YD_PLATS.map(([id]) => `<div class="ydc" id="ydc-${id}"><div class="top"></div>${id === "qishui" ? '<div class="sms" id="ydSms" style="display:none"></div>' : ""}</div>`).join("")}</div>
-      <div id="ydFoot"></div>`;
-    for (const [id] of YD_PLATS) renderYdCard(id);
-    renderYdSms();
-  }
-  renderYdFoot();
-}
-function renderYdFoot() {
-  if (YD.phase !== "panel" || !$("ydFoot")) return;
-  const done = YD_PLATS.filter(([id]) => YD.p[id] && YD.p[id].loggedIn).length;
-  if (done === YD_PLATS.length) { clearInterval(YD.timer); YD.timer = null; }
-  if ($("ydCards")) $("ydCards").classList.toggle("alldone", done === YD_PLATS.length);
-  $("ydFoot").innerHTML = (YD.banner ? `<div class="ydbanner">${YD.banner}${YD.fails >= 5 ? '\n手机上的登录页可能已关闭：在手机上重新打开，或点左下角「换一台手机」重新找。' : ""}</div>` : "")
-    + (done === YD_PLATS.length ? `<div class="ydall">✓ 全部完成：五家都登录好了，可以在手机上用音多听歌了</div>`
-       : `<div style="margin-top:10px;color:var(--dim);font-size:12.5px">已登录 ${done} / ${YD_PLATS.length} 家</div>`);
-}
-function renderYdCard(id) {
-  const el = $("ydc-" + id); const p = YD.p[id]; if (!el || !p) return;
-  el.className = "ydc" + (p.loggedIn ? " ok" : "");
-  const sms = id === "qishui" && p.mode === "sms" && !p.loggedIn;
-  let body;
-  if (p.loggedIn) body = `<div class="done"><b>✓</b><span>${esc(p.nickname || "已登录")}</span></div><div class="st ok">已登录</div>`;
-  else if (sms) body = "";
-  else {
-    const cover = p.state === "scanned" ? `<div class="cover">📱 已扫码<span style="font-weight:400;font-size:12px">在手机上确认登录</span></div>` : "";
-    const qr = p.image ? `<div class="qr"><img src="${p.image}" alt="">${cover}</div>`
-      : `<div class="qr ph">${p.loading ? "正在获取二维码…" : p.err ? "没拿到二维码" : ""}</div>`;
-    const st = p.state === "scanned" ? `<div class="st scan">已扫码，等手机上确认</div>`
-      : p.loading && p.image ? `<div class="st">正在刷新…</div>`
-      : p.image ? `<div class="st">用${id === "qq" ? { qq: " QQ", wechat: "微信", qqmusic: " QQ 音乐" }[p.channel] : p.name} App 扫码</div>` : `<div class="st"></div>`;
-    body = qr + st + (p.err ? `<div class="er">${p.err}</div><button class="mini" onclick="ydQr('${id}')">刷新二维码</button>` : "");
-  }
-  // 卡片标题下统一留一行：QQ 放 QQ / 微信 / QQ 音乐，汽水放 扫码 / 手机号，其他空着（五张卡的二维码对齐）
-  const segOf = (items, cur, fn) => `<div class="ydseg">${items.map(([k, t]) => `<span class="${cur === k ? "on" : ""}" onclick="${fn}('${k}')">${t}</span>`).join("")}</div>`;
-  const slot = p.loggedIn ? "" : id === "qq" ? segOf(YD_QQ, p.channel, "ydChannel") : id === "qishui" ? segOf([["qr", "扫码"], ["sms", "手机号登录"]], p.mode, "ydQishuiMode") : "";
-  el.querySelector(".top").innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%"><h4>${esc(p.name)}</h4><div class="slot">${slot}</div>${body}</div>`;
-  if (id === "qishui") { const s = $("ydSms"); if (s) s.style.display = sms ? "" : "none"; }
-}
-function ydChannel(k) { const p = YD.p.qq; if (!p || p.channel === k) return; p.channel = k; p.image = ""; p.token = ""; ydQr("qq"); }
-function ydQishuiMode(m) { const p = YD.p.qishui; if (p.mode === m) return; p.mode = m; renderYdCard("qishui"); if (m === "sms") { renderYdSms(); setTimeout(() => $("ydPhone") && $("ydPhone").focus(), 30); } }
-function renderYdSms() {
-  const s = $("ydSms"); if (!s) return;
-  if (!s.children.length) {
-    s.innerHTML = `<input id="ydPhone" placeholder="手机号" maxlength="11" inputmode="numeric" oninput="YD.sms.phone=this.value.replace(/\\D/g,'');this.value=YD.sms.phone">
-      <button id="ydSend" onclick="ydSmsSend()">获取验证码</button>
-      <input id="ydCode" placeholder="短信验证码" maxlength="6" inputmode="numeric" oninput="YD.sms.code=this.value.replace(/\\D/g,'');this.value=YD.sms.code">
-      <button class="p" id="ydSmsGo" onclick="ydSmsLogin()">登录</button><div class="er" id="ydSmsErr"></div>`;
-    $("ydCode").onkeydown = e => e.key === "Enter" && ydSmsLogin();
-  }
-  $("ydPhone").value = YD.sms.phone; $("ydCode").value = YD.sms.code;
-  ydSmsUi();
-}
-function ydSmsUi() {
-  const b = $("ydSend"); if (!b) return;
-  b.disabled = YD.sms.left > 0 || YD.sms.busy === "send";
-  b.textContent = YD.sms.busy === "send" ? "发送中…" : YD.sms.left > 0 ? `${YD.sms.left} 秒后重发` : "获取验证码";
-  $("ydSmsGo").disabled = YD.sms.busy === "login"; $("ydSmsGo").textContent = YD.sms.busy === "login" ? "登录中…" : "登录";
-  $("ydSmsErr").innerHTML = YD.sms.err;
-}
-async function ydSmsSend() {
-  if (!/^1\d{10}$/.test(YD.sms.phone)) { YD.sms.err = "请填 11 位手机号"; return ydSmsUi(); }
-  YD.sms.busy = "send"; YD.sms.err = ""; ydSmsUi();
-  const r = await api().yd_sms_send(YD.addr, YD.sms.phone);
-  YD.sms.busy = false;
-  if (!r.ok) { YD.sms.err = ydErr(r.error, r.code); return ydSmsUi(); }
-  YD.sms.left = r.retry || 60; clearInterval(YD.sms.timer);
-  YD.sms.timer = setInterval(() => { YD.sms.left--; if (YD.sms.left <= 0) clearInterval(YD.sms.timer); ydSmsUi(); }, 1000);
-  ydSmsUi(); $("ydCode").focus();
-}
-async function ydSmsLogin() {
-  if (!/^1\d{10}$/.test(YD.sms.phone)) { YD.sms.err = "请填 11 位手机号"; return ydSmsUi(); }
-  if (!/^\d{4,8}$/.test(YD.sms.code)) { YD.sms.err = "请填短信里的验证码"; return ydSmsUi(); }
-  YD.sms.busy = "login"; YD.sms.err = ""; ydSmsUi();
-  const r = await api().yd_sms_login(YD.addr, YD.sms.phone, YD.sms.code);
-  YD.sms.busy = false;
-  if (!r.ok) YD.sms.err = ydErr(r.error, r.code);
-  else if (r.state === "loggedIn") { const p = YD.p.qishui; p.loggedIn = true; p.nickname = r.nickname || ""; p.token = ""; p.mode = "qr";
-    clearInterval(YD.sms.timer); YD.sms.left = 0; YD.sms.code = ""; renderYdCard("qishui"); renderYdFoot(); }
-  else YD.sms.err = ydErr(r.message || "登录没成功", r.code);
-  ydSmsUi();
 }
 
 // ---- 问题反馈（feedback.py）----
