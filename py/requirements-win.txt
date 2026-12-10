@@ -4,4 +4,3 @@ bottle==0.13.4
 proxy_tools==0.1.0
 pythonnet
 certifi==2026.05.20
-segno==1.6.6
