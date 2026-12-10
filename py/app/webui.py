@@ -21,7 +21,7 @@ try:
 except ImportError:         # pragma: no cover
     webview = None
 
-from . import autopilot, certs, selfupdate, sources, core, feedback
+from . import autopilot, certs, selfupdate, sources, core, feedback, notices
 
 # 日志：~/Library/Logs/OneTapInstall.log（Windows 在 %APPDATA%\\OneTapInstall），闪退也能事后查
 LOG_PATH = (Path.home() / "Library" / "Logs" / "OneTapInstall.log") if sys.platform == "darwin" else core.data_dir() / "OneTapInstall.log"
@@ -620,6 +620,14 @@ class Api:
 
     def fb_read(self, fid):
         feedback.mark_read(fid)
+
+    # MARK: 通知（notices.py）
+    def notices(self, fetch=True):
+        """fetch=True 拉网上最新的并给出该弹的那条；False 只读本地缓存"""
+        return notices.snapshot(fetch=bool(fetch), want_popup=bool(fetch))
+
+    def notices_read(self, ids=None):
+        return notices.mark_read(ids)
 
     def renew_now(self):
         """「立即全部续签」：把所有记录标记为马上到期，交给后台一轮跑完"""

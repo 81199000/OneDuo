@@ -187,13 +187,14 @@
 <div class="app">
   <header>
     <h1>一键签</h1>
-    <div class="tabs"><span id="tab-apps" class="on" onclick="showTab('apps')">装 App</span><span id="tab-mine" onclick="showTab('mine')">我的手机<span class="badge" id="minebadge" style="display:none"></span></span><span id="tab-set" onclick="showTab('set')">软件源与证书</span><span id="tab-fb" onclick="showTab('fb')">问题反馈<span class="badge" id="fbbadge" style="display:none"></span></span></div>
+    <div class="tabs"><span id="tab-apps" class="on" onclick="showTab('apps')">装 App</span><span id="tab-mine" onclick="showTab('mine')">我的手机<span class="badge" id="minebadge" style="display:none"></span></span><span id="tab-set" onclick="showTab('set')">软件源与证书</span><span id="tab-fb" onclick="showTab('fb')">问题反馈<span class="badge" id="fbbadge" style="display:none"></span></span><span id="tab-nt" onclick="showTab('nt')">通知<span class="badge" id="ntbadge" style="display:none"></span></span></div>
     <p id="slogan" style="margin-left:6px">用自己的 Apple ID 免费签名，直接装到 iPhone / iPad</p>
     <span class="upd" id="upd"></span>
   </header>
   <main id="mineview" style="display:none;grid-template-columns:1fr;overflow-y:auto"></main>
   <main id="setview" style="display:none;grid-template-columns:1fr;overflow-y:auto"></main>
   <main id="fbview" style="display:none;grid-template-columns:1fr;overflow-y:auto"></main>
+  <main id="ntview" style="display:none;grid-template-columns:1fr;overflow-y:auto"></main>
   <main id="appsview">
     <div class="list" id="list"><div class="src">正在读取应用列表…</div></div>
     <div class="detail" id="detail"><div class="empty">← 选一个 App</div></div>
@@ -217,6 +218,14 @@
   <p id="updMsg" class="dim" style="min-height:1.2em"></p>
   <div class="row"><button class="ghost" id="updLater" onclick="closeUpdate()">以后再说</button>
     <button class="primary" id="updGo" onclick="doUpdate()">立即更新</button></div>
+</div></div>
+
+<div class="mask" id="ntMask"><div class="dialog">
+  <p class="dim" style="margin:0 0 6px">🔔 通知 <span id="ntDate" style="float:right"></span></p>
+  <h3 id="ntTitle"></h3>
+  <div id="ntBody" class="updnotes" style="max-height:50vh"></div>
+  <div class="row"><button class="ghost" onclick="ntClose()">知道了</button>
+    <button class="primary" id="ntGo" onclick="ntGo()">去看看</button></div>
 </div></div>
 
 <div class="mask" id="certMask"><div class="dialog">
@@ -392,7 +401,9 @@ function doRefresh() {
 
 function showTab(t) {
   S.tab = t;
-  for (const k of ["apps", "mine", "set", "fb"]) $("tab-" + k).className = t === k ? "on" : "";
+  for (const k of ["apps", "mine", "set", "fb", "nt"]) $("tab-" + k).className = t === k ? "on" : "";
+  $("ntview").style.display = t === "nt" ? "block" : "none";
+  if (t === "nt") ntLoad();
   $("fbview").style.display = t === "fb" ? "block" : "none";
   if (t === "fb") { FB.opened = FB.opened || Date.now(); fbLoad(); }
   $("appsview").style.display = t === "apps" ? "grid" : "none";
@@ -554,6 +565,38 @@ function tvDone(r) {
 // ---- 问题反馈（feedback.py）----
 const FB = { kind: "bug", text: "", images: [], video: null, log: true, list: [], defaults: null, sending: false, step: "", done: null, sup: null, opened: 0 };
 const FB_KIND = { bug: "Bug", "建议": "建议", "其他": "其他" };
+// ---- 通知（notices.py，跟抖多 / 果多 / 音多共用一份）----
+const NT = { items: [], unread: 0, cur: null, queued: null };
+function ntApply(d) { NT.items = d.items || []; NT.unread = d.unread || 0; const b = $("ntbadge"); b.textContent = NT.unread; b.style.display = NT.unread ? "" : "none"; renderNt(); }
+async function ntLoad() { try { const d = await api().notices(false); ntApply(d); } catch (e) {} }
+function renderNt() {
+  if (S.tab !== "nt") return;
+  const card = n => `<div class="panel" onclick="ntRead('${esc(n.id)}')" style="cursor:default">
+      <h3 style="display:flex;align-items:center;gap:8px">${n.read ? "" : '<span style="width:8px;height:8px;border-radius:4px;background:var(--accent);display:inline-block"></span>'}${esc(n.title)}
+        <span class="m" style="margin-left:auto;font-weight:400;color:var(--dim);font-size:12px">${esc(n.date || "")}</span></h3>
+      <p style="white-space:pre-wrap;margin:6px 0 0">${esc(n.body)}</p>
+      ${n.url ? `<p style="margin:8px 0 0"><span class="link" onclick="event.stopPropagation();ntOpen('${esc(n.id)}')">${esc(n.action || "去看看")} ↗</span></p>` : ""}</div>`;
+  $("ntview").innerHTML = `<div class="set">
+    <div class="panel"><h3>通知 ${NT.unread ? `<span class="link" style="font-weight:400;margin-left:8px" onclick="ntReadAll()">全部已读</span>` : ""}</h3><p>新功能、使用教程会在这里发。</p></div>
+    ${NT.items.length ? NT.items.map(card).join("") : '<div class="panel"><p style="color:var(--dim)">暂时没有通知</p></div>'}
+  </div>`;
+}
+async function ntRead(id) { ntApply(await api().notices_read([id])); }
+async function ntReadAll() { ntApply(await api().notices_read(null)); }
+function ntOpen(id) { const n = NT.items.find(x => x.id === id); if (!n) return; ntRead(id); if (n.url) api().open_url(n.url); }
+function ntShow(n) {
+  // 更新提示开着就等它关了再弹
+  if ($("updMask").classList.contains("show")) { NT.queued = n; return; }
+  NT.cur = n; $("ntTitle").textContent = n.title; $("ntBody").textContent = n.body; $("ntDate").textContent = n.date || "";
+  $("ntGo").style.display = n.url ? "" : "none"; $("ntGo").textContent = n.action || "去看看";
+  $("ntMask").classList.add("show");
+}
+function ntClose() { if (NT.cur) ntRead(NT.cur.id); NT.cur = null; $("ntMask").classList.remove("show"); }
+function ntGo() { const n = NT.cur; ntClose(); if (n && n.url) api().open_url(n.url); }
+async function ntCheck() {
+  try { const d = await api().notices(true); ntApply(d); if (d.popup) ntShow(d.popup); } catch (e) {}
+}
+
 function fbBadge() { const n = FB.list.filter(x => x.unread).length; const b = $("fbbadge"); b.textContent = n; b.style.display = n ? "" : "none"; }
 async function fbLoad(refresh = true) {
   if (!FB.defaults) { FB.defaults = await api().fb_defaults(); FB.device = FB.defaults.device; FB.system = FB.defaults.system; }
@@ -844,6 +887,7 @@ function openUpdate(d) {
 function closeUpdate() {
   if (UPD) closeUpdate.skipped = UPD.version;
   $("updMask").classList.remove("show");
+  if (NT.queued) { const n = NT.queued; NT.queued = null; setTimeout(() => ntShow(n), 300); }
 }
 function doUpdate() {
   if (!UPD) return;
@@ -910,7 +954,7 @@ window.addEventListener("dragover", e => e.preventDefault());
 window.addEventListener("drop", e => { e.preventDefault(); dragDepth = 0; $("drop").classList.remove("show"); });
 
 let lastFocusRefresh = Date.now();
-window.addEventListener("focus", () => { if (Date.now() - lastFocusRefresh > 10 * 60 * 1000 && !S.busy) { lastFocusRefresh = Date.now(); doRefresh(); } });
+window.addEventListener("focus", () => { if (Date.now() - lastFocusRefresh > 10 * 60 * 1000 && !S.busy) { lastFocusRefresh = Date.now(); doRefresh(); ntCheck(); } });
 
 window.addEventListener("pywebviewready", async () => {
   api().load(); pollDevices();
@@ -920,6 +964,8 @@ window.addEventListener("pywebviewready", async () => {
   // 更新失败重开进来的：弹原因提示，引导用户点系统弹窗的「是」
   try { if (await api().update_failed()) toast("更新没装上：可能你在系统弹窗「是否允许更改」时点了「否」。\n\n请再点一次「立即更新」，弹窗出来时点「是」。"); } catch (e) {}
   setTimeout(() => api().fb_list && api().fb_list(true).then(r => { FB.list = r; fbBadge(); }).catch(() => {}), 8000);
+  // 通知：等列表和更新检查先走，再拉一次；有新的弹一次
+  setTimeout(ntCheck, 5000);
   // 自检用：环境变量 ONETAP_AUTOINSTALL=<appid> 时，列表和手机就绪后自动点一键安装
   const auto = await api().auto_install();
   if (auto) {
