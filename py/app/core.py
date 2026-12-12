@@ -481,6 +481,44 @@ def list_devices() -> list[Device]:
     return uniq
 
 
+_MUX_SERVICE = "Apple Mobile Device Service"
+# Windows 上连 127.0.0.1:27015 被拒 = 苹果手机服务没在运行（或被停用 / 驱动没装）
+_MUX_DOWN = re.compile(r"os error 10061\b|积极拒绝|Connection refused", re.I)
+
+
+def device_issue() -> Optional[dict]:
+    """最近一次列手机失败、且是连不上苹果手机服务时，给界面的中文指引；正常或只是没插手机返回 None。
+    这时手机点多少次「信任」都没用，界面不能再只说「解锁后点信任」"""
+    err = _last_list_err
+    if sys.platform != "win32" or not err or not _MUX_DOWN.search(err):
+        return None
+    return {
+        "short": "电脑上的苹果手机服务没在运行，手机点了「信任」也连不上",
+        "help": "电脑上的苹果手机服务（Apple Mobile Device Service）没在运行，所以手机点了「信任」也连不上：\n"
+                "① 点底部「启动服务」，弹出的窗口里点「是」\n"
+                "② 还不行：按 Win+R 输入 services.msc 回车，找到「Apple Mobile Device Service」，"
+                "启动类型改成「自动」，再点「启动」\n"
+                "③ 列表里没有这个服务：重新安装一键签（会自动装苹果手机驱动）\n"
+                "好了以后底部会显示手机名字，再点一键安装。",
+    }
+
+
+def start_mux_service() -> bool:
+    """Windows：弹管理员确认，把苹果手机服务设成自动启动并启动它。返回是否成功拉起了确认窗口"""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        args = f'/c sc config "{_MUX_SERVICE}" start= auto & net start "{_MUX_SERVICE}"'
+        rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", args, None, 0)
+        ok = int(rc) > 32
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("onetap").warning("start mux service failed: %s", e)
+        return False
+    logging.getLogger("onetap").info("start mux service requested: %s", ok)
+    return ok
+
+
 # MARK: 签名安装（plumesign 子进程）
 
 class SignError(RuntimeError):
