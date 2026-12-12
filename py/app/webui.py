@@ -237,6 +237,7 @@ class Api:
             log.info("cert added %s team=%s devices=%d", c["name"], c["team"], len(c["devices"]))
             return {"ok": True, **self.sign_modes(), "added": certs.public(c)}
         except Exception as e:  # noqa: BLE001
+            log.warning("cert add failed: %s", str(e)[-600:])
             return {"ok": False, "error": str(e) if isinstance(e, core.SignError) else core.friendly(str(e))}
 
     def cert_covers(self, cid, udid):
