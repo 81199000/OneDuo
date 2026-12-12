@@ -488,7 +488,10 @@ class SignError(RuntimeError):
 
 
 _FRIENDLY = [
-    (r"P12_BAD_PASSWORD_OR_FORMAT", "证书密码不对，或者这不是 .p12 证书文件"),
+    (r"P12_BAD_PASSWORD_OR_FORMAT|P12_BAD_PASSWORD\b", "证书密码不对（注意区分大小写，别多输空格）"),
+    (r"P12_UNSUPPORTED_FORMAT",
+     "这个 .p12 用了一键签暂不支持的加密方式，不是密码的问题。请让证书提供方重新导出一份（用「钥匙串访问」或 openssl 导出，加密选 3DES 或 AES-256），换新文件再试"),
+    (r"P12_BAD_FORMAT", "这不是有效的 .p12 证书文件，或文件已损坏，确认选的是 .p12（不是 .cer 或 .mobileprovision）"),
     (r"P12_NO_PRIVATE_KEY|P12_NO_CERTIFICATE|P12_KEY_UNSUPPORTED", "这个 .p12 里没有可用的证书和私钥"),
     (r"PROV_BAD_FORMAT|ProvisioningEntitlementsUnknown", "描述文件（.mobileprovision）读不出来，确认文件没损坏"),
     (r"ApplicationVerificationFailed|0xe8008015|A valid provisioning profile", "手机拒绝安装：描述文件不包含这台手机，或者证书已被苹果吊销（掉签）"),

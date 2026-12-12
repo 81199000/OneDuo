@@ -37,6 +37,8 @@ pem-rfc7468 = "0.7"
 rcgen = "0.12"
 sha1 = "0.10"             # p12
 p12-keystore = "0.2"      # p12 crate only supports legacy PKCS#12
+# 打开 PBES2 下的 3DES 加密和 HMAC-SHA1 密钥派生，部分工具导出的 p12 用的是这些
+pkcs5 = { version = "0.7", features = ["3des", "sha1-insecure"] }
 # Forks
 apple-codesign = { version = "0.29.0", default-features = false }
 omnisette = { path = "../../3rdparty/omnisette", features = [
