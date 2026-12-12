@@ -318,6 +318,13 @@ class Api:
             log.info("devices: %s", [(d.name, d.model) for d in devs])
         return [{"udid": d.udid, "name": d.name, "via": d.model} for d in devs]
 
+    def device_issue(self):
+        """没找到手机时，是不是电脑上的苹果手机服务没在运行（界面据此给指引，而不是只让用户去点「信任」）"""
+        return core.device_issue()
+
+    def start_mux_service(self):
+        return core.start_mux_service()
+
     def accounts(self):
         return core.saved_accounts()
 

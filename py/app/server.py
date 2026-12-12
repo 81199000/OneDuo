@@ -41,7 +41,7 @@ MAX_UPLOAD = 4 << 30        # IPA 最大 4 GB
 
 # 页面能调的方法（桌面版 JS 用到的全部 + NAS 版新增的）；别的一律 404，免得暴露内部方法
 ALLOWED = {
-    "load", "refresh", "version", "auto_install", "devices", "accounts", "logout", "installs",
+    "load", "refresh", "version", "auto_install", "devices", "device_issue", "accounts", "logout", "installs",
     "sign_modes", "set_sign_mode", "add_cert", "cert_covers", "remove_cert",
     "add_source", "remove_source", "add_ipas", "remove_custom", "install",
     "submit_login", "submit_2fa", "set_auto", "forget_install", "set_autopilot", "renew_now",

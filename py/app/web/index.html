@@ -203,6 +203,7 @@
     <span class="d" id="devdot"></span>
     <span id="devtext">正在找手机…</span>
     <select id="devsel" style="display:none"></select>
+    <span class="link" id="devfix" style="display:none" onclick="startMux()">启动服务</span>
     <span class="acct" id="acct"></span>
   </footer>
 </div>
@@ -825,7 +826,7 @@ function setStep(k, state, note) {
 function msg(t, cls) { const m = $("msg"); if (m) { m.textContent = t; m.className = "msg " + (cls || ""); } }
 
 function go() {
-  if (!S.dev) { setStep("device", "err", "没找到手机"); msg(NOPHONE_HELP(), "err"); return; }
+  if (!S.dev) { setStep("device", "err", "没找到手机"); msg(S.devIssue ? S.devIssue.help : NOPHONE_HELP(), "err"); return; }
   S.busy = true; renderDetail();
   $("go").disabled = true; $("go").textContent = "安装中…";
   api().install(S.sel, S.dev.udid);
@@ -923,6 +924,11 @@ async function doLogout() {
   await api().logout(); $("acct").textContent = "";
 }
 
+async function startMux() {
+  const ok = await api().start_mux_service();
+  toast(ok ? "已请求启动苹果手机服务，在弹出的窗口里点「是」，几秒后底部会显示手机" : "没能启动服务：按 Win+R 输入 services.msc，手动启动「Apple Mobile Device Service」");
+}
+
 async function pollDevices() {
   try {
     const list = await api().devices();
@@ -934,9 +940,12 @@ async function pollDevices() {
       sel.innerHTML = list.map(d => `<option value="${d.udid}" ${S.dev && d.udid === S.dev.udid ? "selected" : ""}>${esc(d.name)}（${d.via === "USB" ? "数据线" : "Wi‑Fi"}）</option>`).join("");
       sel.onchange = () => { S.dev = list.find(d => d.udid === sel.value); if (!S.busy) renderDetail(); };
     } else sel.style.display = "none";
+    // 没找到手机时问一下原因：电脑上的苹果手机服务没在运行时，点「信任」没用，要换成对应指引
+    S.devIssue = S.dev ? null : await api().device_issue().catch(() => null);
+    $("devfix").style.display = S.devIssue ? "" : "none";
     $("devdot").className = "d" + (S.dev ? " on" : "");
     $("devtext").textContent = S.dev ? (list.length > 1 ? "安装到：" : `已连接：${S.dev.name}（${S.dev.via === "USB" ? "数据线" : "Wi‑Fi"}）`)
-                                     : NOPHONE();
+                                     : S.devIssue ? S.devIssue.short : NOPHONE();
     if (S.sel && !S.busy) setStep("device", S.dev ? "ok" : "", S.dev ? S.dev.name : "");
     const acc = await api().accounts();
     const c = curCert();

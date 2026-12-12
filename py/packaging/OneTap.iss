@@ -66,7 +66,8 @@ Name: "{userstartup}\一键签"; Filename: "{app}\一键签.exe"; Parameters: "-
 Filename: "msiexec.exe"; Parameters: "/i ""{tmp}\AppleMobileDeviceSupport64.msi"" /qn /norestart"; StatusMsg: "{cm:Driver}"; Flags: waituntilterminated; Check: NeedAppleDriver
 Filename: "msiexec.exe"; Parameters: "/i ""{tmp}\Bonjour64.msi"" /qn /norestart"; StatusMsg: "{cm:Bonjour}"; Flags: waituntilterminated; Check: NeedBonjour
 ; 关键：苹果手机服务启动时 Bonjour 还没装，就永远不会去 Wi‑Fi 上找手机（实测：重启这个服务后 15 秒内认到）
-Filename: "{sys}\cmd.exe"; Parameters: "/c net stop ""Apple Mobile Device Service"" & net start ""Apple Mobile Device Service"""; StatusMsg: "{cm:Bonjour}"; Flags: runhidden waituntilterminated
+; 服务被设成「禁用」时 net start 起不来，先改回自动启动
+Filename: "{sys}\cmd.exe"; Parameters: "/c sc config ""Apple Mobile Device Service"" start= auto & net stop ""Apple Mobile Device Service"" & net start ""Apple Mobile Device Service"""; StatusMsg: "{cm:Bonjour}"; Flags: runhidden waituntilterminated
 Filename: "{app}\一键签.exe"; Description: "{cm:Launch}"; Flags: nowait postinstall skipifsilent
 ; 一键签自己点「立即更新」时是静默安装：装完以原用户身份重新打开
 Filename: "{app}\一键签.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
