@@ -75,9 +75,9 @@
     {
       "id": "forceduo",
       "name": "Force Duo",
-      "subtitle": "强制旧 SDK App 以 iPhone Duo 全屏运行",
-      "description": "把仍按旧 SDK 编译的 App 强制以 SDK 27.1 运行，未适配折叠屏的 App 不再回退 iPad 布局/黑边。支持 iOS 27.0 – 27.3 RC。",
-      "bundle_id": "me.rrmm.forceDuo",
+      "subtitle": "强制旧 SDK App 以 iPhone Duo 全屏运行 · 2.0 免重启",
+      "description": "把仍按旧 SDK 编译的 App 强制以 SDK 27.1 运行，未适配折叠屏的 App 不再回退 iPad 布局/黑边。2.0 应用后自动 respring，不用重启整机。支持 iOS 27.0 – 27.3 RC，需开启 iCloud Drive。",
+      "bundle_id": "com.34306.forceDuo",
       "icon": "icons/forceduo.png",
       "repo": "",
       "asset_pattern": "ForceDuo-*-unsigned.ipa",
