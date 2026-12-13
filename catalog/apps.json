@@ -71,6 +71,22 @@
       "sources": [
         "https://dl.oneduo.app/yinduo/yinduo.json"
       ]
+    },
+    {
+      "id": "forceduo",
+      "name": "Force Duo",
+      "subtitle": "强制旧 SDK App 以 iPhone Duo 全屏运行",
+      "description": "把仍按旧 SDK 编译的 App 强制以 SDK 27.1 运行，未适配折叠屏的 App 不再回退 iPad 布局/黑边。支持 iOS 27.0 – 27.3 RC。",
+      "bundle_id": "me.rrmm.forceDuo",
+      "icon": "icons/forceduo.png",
+      "repo": "",
+      "asset_pattern": "ForceDuo-*-unsigned.ipa",
+      "min_ios": "27.0",
+      "homepage": "https://oneduo.app/",
+      "gitee_repo": "",
+      "sources": [
+        "https://dl.oneduo.app/forceduo/forceduo.json"
+      ]
     }
   ]
 }
