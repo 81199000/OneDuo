@@ -405,25 +405,47 @@ def download_ipa(app: AppEntry, progress: Callable[[float], None], cancel: threa
     for u in (app.asset_urls or [app.asset_url]):
         reqs.append(urllib.request.Request(u, headers={"User-Agent": UA}))
     tmp = out.with_suffix(".part")
+    tmp.unlink(missing_ok=True)
     errors = []
-    # 一个镜像不通就换下一个；同一个镜像中途断流（大小不对 / 超时 / 连接被重置）最多再试 2 次——CDN 慢的时候常见
-    for req in [r for r in reqs for _ in range(3)]:
+    # 镜像轮着试（断一次就换下一个，最多 3 轮），不在一个慢镜像上连试 3 次；
+    # 支持断点续传的镜像（206）接着已下的部分下，不从头来；
+    # 持续很慢（60 秒不到 256 KB）也算失败换镜像，免得一直卡在「准备安装包」
+    for req in [r for _ in range(3) for r in reqs]:
+        have = tmp.stat().st_size if tmp.exists() else 0
+        if not (app.asset_size and 0 < have < app.asset_size):
+            have = 0
+        req.remove_header("Range")
+        if have:
+            req.add_header("Range", f"bytes={have}-")
         try:
-            with urlopen(req, timeout=30) as r, open(tmp, "wb") as f:
-                total = int(r.headers.get("Content-Length") or app.asset_size or 0)
-                got = 0
-                while True:
-                    if cancel.is_set():
-                        raise SignError("已取消")
-                    chunk = r.read(256 * 1024)
-                    if not chunk:
-                        break
-                    f.write(chunk)
-                    got += len(chunk)
-                    if total:
-                        progress(got / total)
+            with urlopen(req, timeout=30) as r:
+                resumed = have and r.status == 206 and \
+                    (r.headers.get("Content-Range") or "").startswith(f"bytes {have}-")
+                got = have if resumed else 0
+                total = app.asset_size or (int(r.headers.get("Content-Length") or 0) + got)
+                mark_t, mark_got = time.monotonic(), got
+                with open(tmp, "ab" if resumed else "wb") as f:
+                    while True:
+                        if cancel.is_set():
+                            raise SignError("已取消")
+                        chunk = r.read1(64 * 1024)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        got += len(chunk)
+                        if total:
+                            progress(min(got / total, 1.0))
+                        now = time.monotonic()
+                        if now - mark_t >= 60:
+                            if got - mark_got < 256 * 1024:
+                                raise RuntimeError(f"下载太慢（{got} / {total}）")
+                            mark_t, mark_got = now, got
             if app.asset_size and got != app.asset_size:
                 raise RuntimeError(f"大小不对（{got} / {app.asset_size}）")
+            bad = _bad_zip(tmp) if resumed else ""
+            if bad:
+                tmp.unlink(missing_ok=True)
+                raise RuntimeError(f"安装包校验不通过（{bad}）")
             tmp.replace(out)
             progress(1.0)
             return out
@@ -433,6 +455,16 @@ def download_ipa(app: AppEntry, progress: Callable[[float], None], cancel: threa
             errors.append(f"{req.full_url.split('/')[2]}：{e}")
             logging.getLogger("onetap").warning("download %s failed (%d): %s", req.full_url, len(errors), e)
     raise RuntimeError("下载失败：" + "；".join(dict.fromkeys(errors)))
+
+
+def _bad_zip(p: Path) -> str:
+    """续传拼起来的包逐个文件校验 CRC，坏了返回出错的文件名，好的返回空串"""
+    import zipfile
+    try:
+        with zipfile.ZipFile(p) as z:
+            return z.testzip() or ""
+    except Exception as e:  # noqa: BLE001
+        return str(e)[:80] or "不是有效的安装包"
 
 
 # MARK: 手机
@@ -612,7 +644,7 @@ _FRIENDLY = [
      "网络连接被中断了，重试一次；开了代理/VPN 先关掉"),
     (r"os error 10061|os error 61\b|Connection refused|积极拒绝|error sending request|tcp connect error",
      "连不上服务器：检查网络后重试；开了代理/VPN 先关掉"),
-    (r"大小不对", "安装包没下载完整（网络中断），再点一次安装重试"),
+    (r"大小不对|下载太慢|安装包校验不通过", "安装包没下载完整（网络中断或太慢），再点一次安装重试"),
     # 兜底：保留错误码，免得只剩一串英文
     (r"HTTP request error (\d+)[^\n]*apple\.com", r"苹果服务器暂时出错（HTTP \1），过几分钟再试"),
     (r"Developer API error (-?\d+)[^:\n]*: ([^\[\n]+)", r"苹果开发者服务报错（\1）：\2"),
