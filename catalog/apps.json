@@ -2,8 +2,8 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.4",
-    "notes": "一键签 0.3.4：新增「通知」页，新功能和使用教程会推送到这里，打开时弹一次，可随时回看；应用列表上架音多 YinDuo，可以直接一键安装（装完在音多里用「浏览器登录」扫码）；App 名统一改成中文（抖多、果多、果多 TV、音多）；Mac 版从下载文件夹等临时位置运行时也能正常自动更新；连不上手机时，如果是手机上没同意开发者协议，会给出中文指引。项目在 GitHub github.com/81199000/OneDuo，作者抖音「無為」（抖音号 102071606）。",
+    "latest": "0.3.5",
+    "notes": "一键签 0.3.5：安装包下载更稳，太慢会自动换下载源并支持断点续传，不再卡在「签名并安装」不动；电脑上的苹果手机服务没运行时，会直接告诉你原因并可一键启动，不再一直提示「请信任手机」；安装完成后最后一步不再转圈，改成「等你在手机上点「信任」」，不会再误以为还没装完。项目在 GitHub github.com/81199000/OneDuo，作者抖音「無為」（抖音号 102071606）。",
     "download": {
       "gitee": "https://oneduo.app/#download",
       "github": "https://oneduo.app/#download",
@@ -11,14 +11,14 @@
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.4-macos-universal.zip",
-        "size": 30260464,
-        "sha256": "80904060e14e46365a7033cf0e557eeef8e564f95b37c4279c5ec1f897e422fa"
+        "name": "OneDuo-0.3.5-macos-universal.zip",
+        "size": 30305270,
+        "sha256": "7f074c606e5e1eb8189ee32d20520a448b44c81e97cf2277b20521c6960d2b32"
       },
       "windows": {
-        "name": "OneDuo-0.3.4-windows-x64-setup.exe",
-        "size": 50230598,
-        "sha256": "d369ca5dd0ded6fa8db4f9820535763c12eeb73ee0589a2f449963be0493d061"
+        "name": "OneDuo-0.3.5-windows-x64-setup.exe",
+        "size": 50269093,
+        "sha256": "553b7e5cac1f3a75fd1697dff1ffcd24de2050bfbf1130ffb0ba43052aa841ec"
       }
     }
   },
