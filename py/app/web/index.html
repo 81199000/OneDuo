@@ -75,6 +75,7 @@
   .dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--dim); flex: none; position: relative; }
   .ok .dot { background: var(--ok); border-color: var(--ok); }
   .on .dot { border-color: var(--accent); border-top-color: transparent; animation: spin .8s linear infinite; }
+  .wait .dot { border-color: #ffb020; background: transparent; }
   .err .dot { border-color: var(--accent); background: var(--accent); }
   .err .dot::after { content: "✕"; position: absolute; inset: -3px 0 0 0; text-align: center; font-size: 11px; color: #fff; font-weight: 700; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -836,7 +837,7 @@ function finish(ok, err) {
   S.busy = false;
   const g = $("go"); if (g) { g.disabled = false; g.textContent = "再装一次"; }
   if (ok) {
-    setStep("trust", "on");
+    setStep("trust", "wait", "等你在手机上点「信任」");
     msg(curCert() ? "✅ 已装到手机！第一次打开前，在手机上：\n① 设置 → 通用 → VPN 与设备管理 → 点证书对应的开发者 → 信任\n② 如果提示需要开发者模式：设置 → 隐私与安全性 → 开发者模式 → 打开，按提示重启\n有新版本会自动更新（" + HOST + "开着、手机" + (SRV ? "" : "连着或") + "在同一 Wi‑Fi）。"
       : "✅ 已装到手机！第一次打开前，在手机上：\n① 设置 → 通用 → VPN 与设备管理 → 点你的 Apple ID → 信任\n② 如果提示需要开发者模式：设置 → 隐私与安全性 → 开发者模式 → 打开，按提示重启\n免费 Apple ID 签的 App 7 天后会过期，一键签会在到期前自动续签（数据不丢）。", "ok");
   } else msg("没装上：" + err, "err");
