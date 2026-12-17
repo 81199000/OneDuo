@@ -366,7 +366,7 @@ class App(tk.Tk):
 
     def _offer_self_update(self, cat: core.Catalog):
         self.update_btn.config(text=f"有新版本 v{cat.installer_latest} ↗")
-        url = cat.installer_download.get("gitee" if core.is_cn() else "github") or cat.installer_download.get("github")
+        url = cat.installer_download.get("site") or cat.installer_download.get("github")
 
         def go(_e=None):
             if messagebox.askyesno("更新一键签", f"新版本 v{cat.installer_latest}\n\n{cat.installer_notes}\n\n打开下载页？"):

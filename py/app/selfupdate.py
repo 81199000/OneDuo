@@ -7,9 +7,9 @@
       "windows": {"name": "OneDuo-0.1.1-windows-x64-setup.exe", "sha256": "…", "size": 123},
       "macos":   {"name": "OneDuo-0.2.1-macos-universal.zip",   "sha256": "…", "size": 123}
     },
-    "download": {"gitee": "https://gitee.com/remon8/oneduo/releases"}
+    "download": {"site": "https://oneduo.app/#download"}
   }
-下载地址按 tag 拼：Gitee 发行版 v<latest>/<name>，不通再走 R2 镜像 dl.oneduo.app/oneduo/v<latest>/<name>。
+下载地址按 tag 拼：R2 镜像 dl.oneduo.app/oneduo/v<latest>/<name>，不通再走 GitHub Release（2026-12-17 起 Gitee 取消）。
 """
 from __future__ import annotations
 
@@ -28,8 +28,8 @@ from . import core
 
 log = logging.getLogger("selfupdate")
 
-GITEE_DL = "https://gitee.com/{repo}/releases/download/v{ver}/{name}"
-GITEE_REPO = "remon8/oneduo"
+GITHUB_DL = "https://github.com/{repo}/releases/download/v{ver}/{name}"
+GITHUB_REPO = "81199000/OneDuo"
 
 
 def platform_key() -> Optional[str]:
@@ -55,8 +55,8 @@ def _urls(ver: str, name: str) -> list[str]:
     base = os.environ.get("ONETAP_UPDATE_BASE")   # 只用于测试：从本地目录 / 内网地址拿安装包
     if base:
         return [base.rstrip("/") + "/" + name]
-    return [GITEE_DL.format(repo=GITEE_REPO, ver=ver, name=name),
-            f"{core.R2_BASE}/oneduo/v{ver}/{name}"]
+    return [f"{core.R2_BASE}/oneduo/v{ver}/{name}",
+            GITHUB_DL.format(repo=GITHUB_REPO, ver=ver, name=name)]
 
 
 def download(ver: str, asset: dict, progress: Callable[[float], None]) -> Path:

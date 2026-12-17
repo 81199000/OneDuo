@@ -1,7 +1,7 @@
 """一键签 · 核心逻辑（与界面无关，可单独测试）
 
-- 应用目录：从 Gitee 拉 catalog/apps.json，新 App 只要改这个文件
-- 版本 / 下载：每个 App 读自己的软件源 JSON（全能签同款格式，Gitee），不访问 GitHub
+- 应用目录：从官网镜像 dl.oneduo.app 拉 catalog/apps.json，新 App 只要改这个文件
+- 版本 / 下载：每个 App 读自己的软件源 JSON（全能签同款格式，dl.oneduo.app）
 - 签名安装：调用随包附带的 plumesign（Impactor 的命令行，MIT），
   Apple ID 登录 / 证书 / 描述文件 / 注册设备 / 签名 / 装机全在它里面
 """
@@ -26,11 +26,9 @@ from typing import Callable, Optional
 
 VERSION = "0.3.5"
 
-# 应用目录：Gitee 为主，Cloudflare R2（dl.oneduo.app）兜底。2026-11-20 起不再使用 GitHub / jsDelivr
-GITEE_REPO = "remon8/oneduo"
+# 应用目录：只读 Cloudflare R2（dl.oneduo.app）。2026-12-17 起国内源 Gitee 取消，不再请求
 R2_BASE = "https://dl.oneduo.app"          # 镜像布局：<app id>/v<版本>/<文件名>、oneduo/catalog/apps.json、<app id>/<app id>.json
 CATALOG_URLS = [
-    f"https://gitee.com/{GITEE_REPO}/raw/main/catalog/apps.json",
     f"{R2_BASE}/oneduo/catalog/apps.json",
 ]
 
@@ -364,7 +362,7 @@ def apply_versions(app: "AppEntry", found: list[dict]) -> bool:
     app.latest_date = next((v["date"] for v in same if v.get("date")), "")
     app.asset_size = max(v["size"] for v in same)
     urls = []
-    for v in sorted(same, key=lambda v: ("gitee.com" not in v["url"]) if is_cn() else ("gitee.com" in v["url"])):
+    for v in sorted(same, key=lambda v: "gitee.com" in v["url"]):   # 老缓存里可能还有 Gitee 地址：排到最后
         for u in _mirror_urls(app, best["version"], v["url"]):
             if u not in urls:
                 urls.append(u)
@@ -390,12 +388,11 @@ def _save_latest(app: AppEntry) -> None:
 
 
 def _mirror_urls(app: AppEntry, ver: str, first: Optional[str]) -> list[str]:
-    """同一个版本的几个下载地址：源里给的 + 按命名规则拼的 Gitee 发行版 / R2 镜像地址。一个不通换下一个"""
+    """同一个版本的几个下载地址：源里给的 + 按命名规则拼的 R2 镜像地址。一个不通换下一个（Gitee 已取消）"""
     name = app.asset_pattern.replace("*", ver) if app.asset_pattern else ""
-    ge = f"https://gitee.com/{app.gitee_repo}/releases/download/v{ver}/{name}" if app.gitee_repo and name else ""
     r2 = f"{R2_BASE}/{app.id}/v{ver}/{name}" if app.source_id == "official" and name else ""
     urls = []
-    for u in [first, ge, r2]:
+    for u in [first, r2]:
         if u and u not in urls:
             urls.append(u)
     return urls
@@ -405,7 +402,7 @@ def resolve_latest(app: AppEntry) -> None:
     """查这个 App 的最新版本和下载地址。
 
     以前直接调 GitHub API（匿名每小时 60 次，同一个出口 IP 的几台电脑一起刷就 403，列表就刷不出来）。
-    现在顺序：① 软件源 JSON（Gitee + R2 镜像，几个一起拉，版本合并）
+    现在顺序：① 软件源 JSON（R2 镜像，几个一起拉，版本合并）
              ② 上次查到的结果（离线也能装缓存里的包）
     """
     errors = []
@@ -1219,7 +1216,7 @@ def system_label() -> str:
 
 
 def is_cn() -> bool:
-    """中文系统默认走 Gitee 下载。Windows 上 locale 给的是 'Chinese (Simplified)_China'，要看系统界面语言 ID"""
+    """是不是中文系统。Windows 上 locale 给的是 'Chinese (Simplified)_China'，要看系统界面语言 ID"""
     import locale
     if sys.platform == "win32":
         try:
