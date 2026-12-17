@@ -56,8 +56,7 @@ def lockdown_dir() -> Path:
 
 
 def plume_dir() -> Path:
-    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    d = Path(base) / "PlumeImpactor"
+    d = core.plume_dir()
     d.mkdir(parents=True, exist_ok=True)
     return d
 

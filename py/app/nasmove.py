@@ -84,9 +84,7 @@ def _udids() -> list[str]:
 
 
 def _plume_dir() -> Path:
-    if sys.platform == "win32":
-        return Path(os.environ.get("APPDATA", "")) / "PlumeImpactor"
-    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "PlumeImpactor"
+    return core.plume_dir()
 
 
 def build_bundle() -> tuple[bytes, dict]:

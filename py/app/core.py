@@ -76,6 +76,61 @@ def plumesign_path() -> Optional[Path]:
     return Path(found) if found else None
 
 
+_plume_env_cache: Optional[dict] = None
+
+
+def _writable_dir(d: Path) -> bool:
+    """目录能建、能写，且里面已有的登录状态文件也能改写"""
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        probe = d / f".probe-{os.getpid()}"
+        probe.write_bytes(b"")
+        probe.unlink()
+        for name in ("state.plist", "accounts.json"):
+            f = d / name
+            if f.exists() and not os.access(f, os.W_OK):
+                return False
+        return True
+    except OSError:
+        return False
+
+
+def plume_dir() -> Path:
+    """plumesign 存登录令牌和设备身份（state.plist）的目录"""
+    if sys.platform == "win32":
+        return Path(os.environ.get("APPDATA", str(Path.home()))) / "PlumeImpactor"
+    base = plume_env().get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(base) / "PlumeImpactor"
+
+
+def plume_env(**extra) -> dict:
+    """调用 plumesign 用的环境变量。默认配置目录写不进去（比如曾被管理员权限建过）时，
+    改用本软件自己的数据目录，否则登录会报 Permission denied"""
+    global _plume_env_cache
+    if _plume_env_cache is None:
+        env = dict(os.environ)
+        if sys.platform != "win32":
+            base = env.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+            if not _writable_dir(Path(base) / "PlumeImpactor"):
+                alt = data_dir() / "plume-config"
+                alt.mkdir(parents=True, exist_ok=True)
+                logging.getLogger("onetap").warning("plume config dir not writable: %s, use %s", base, alt)
+                env["XDG_CONFIG_HOME"] = str(alt)
+        _plume_env_cache = env
+    return {**_plume_env_cache, **extra}
+
+
+def normalize_apple_id(apple_id: str) -> str:
+    """去掉首尾空白；11 位 1 开头的大陆手机号自动补 +86（苹果只认带国家码的手机号）"""
+    s = (apple_id or "").strip()
+    digits = re.sub(r"[\s-]", "", s)
+    if re.fullmatch(r"1\d{10}", digits):
+        return "+86" + digits
+    if re.fullmatch(r"(?:\+?86)1\d{10}", digits):
+        return "+" + digits.lstrip("+")
+    return s
+
+
 def _token() -> Optional[str]:
     """开发期：私有仓库要用 token 下载（正式公开后不需要）"""
     return os.environ.get("ONETAP_GITHUB_TOKEN") or os.environ.get("GITHUB_TOKEN")
@@ -488,7 +543,7 @@ def list_devices() -> list[Device]:
     global _last_list_err
     try:
         r = subprocess.run([str(exe), "device", "--list"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
-                           env={**os.environ, "RUST_LOG": "error"},
+                           env=plume_env(RUST_LOG="error"),
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         out = r.stdout
         err = "" if r.returncode == 0 else _error_part((r.stderr or "") + "\n" + (r.stdout or "")).strip()[-400:]
@@ -564,6 +619,9 @@ _FRIENDLY = [
     (r"ApplicationVerificationFailed|0xe8008015|A valid provisioning profile", "手机拒绝安装：描述文件不包含这台手机，或者证书已被苹果吊销（掉签）"),
     (r"0xe800801c|no longer valid|revoked", "证书已被苹果吊销（掉签），换一个证书"),
     # 苹果返回 -20209「This Apple ID has been locked for security reasons」：是账号被锁，不是手机锁屏
+    # 签名组件的配置目录没有写权限（目录或文件属主不对）
+    (r"Anisette error:[^\n]*Permission denied|Anisette error:[^\n]*os error 13",
+     "登录组件的配置文件夹没有写入权限：重启一键签再试；仍不行请删掉用户目录下 .config/PlumeImpactor 文件夹后重试"),
     (r"-20209|Apple ID has been (locked|disabled)|account (is |has been )?(locked|disabled)",
      "Apple ID 被苹果锁定了（安全原因），去 iforgot.apple.com 解锁或改密码后再登录"),
     # 苹果 -23782「A Mac with macOS version 10.13 or later is required」：嫌登录用的 Mac 身份太旧，
@@ -721,8 +779,7 @@ class PlumeRunner:
         self.extra_env: dict = {}
 
     def _env(self):
-        env = dict(os.environ)
-        env.update(self.extra_env)
+        env = plume_env(**self.extra_env)
         env["RUST_LOG"] = "info"   # 验证码提示、安装进度都靠 info 日志
         env["NO_COLOR"] = "1"
         return env
@@ -780,7 +837,7 @@ def saved_accounts() -> list[str]:
         return []
     try:
         r = subprocess.run([str(exe), "account", "list"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
-                           env={**os.environ, "RUST_LOG": "info", "NO_COLOR": "1"},
+                           env=plume_env(RUST_LOG="info", NO_COLOR="1"),
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception:  # noqa: BLE001
         return []
@@ -801,7 +858,7 @@ def session_ok() -> bool:
         return False
     try:
         r = subprocess.run([str(exe), "account", "certificates"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
-                           stdin=subprocess.DEVNULL, env={**os.environ, "RUST_LOG": "error", "NO_COLOR": "1"},
+                           stdin=subprocess.DEVNULL, env=plume_env(RUST_LOG="error", NO_COLOR="1"),
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return r.returncode == 0
     except Exception:  # noqa: BLE001
@@ -811,12 +868,12 @@ def session_ok() -> bool:
 def logout() -> None:
     exe = plumesign_path()
     if exe:
-        subprocess.run([str(exe), "account", "logout"], capture_output=True, timeout=15, stdin=subprocess.DEVNULL,
+        subprocess.run([str(exe), "account", "logout"], capture_output=True, timeout=15, stdin=subprocess.DEVNULL, env=plume_env(),
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def login(apple_id: str, password: str, on_line, ask_2fa) -> None:
-    PlumeRunner(on_line).run(["account", "login", "-u", apple_id, "-p", password], ask_2fa=ask_2fa)
+    PlumeRunner(on_line).run(["account", "login", "-u", normalize_apple_id(apple_id), "-p", password], ask_2fa=ask_2fa)
 
 
 def wifi_sync(udid: str, on: Optional[bool] = None) -> Optional[bool]:
@@ -827,7 +884,7 @@ def wifi_sync(udid: str, on: Optional[bool] = None) -> Optional[bool]:
     args = [str(exe), "device", "--udid", udid, "--wifi", {True: "on", False: "off", None: "status"}[on]]
     try:
         r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20,
-                           stdin=subprocess.DEVNULL, env={**os.environ, "RUST_LOG": "error"},
+                           stdin=subprocess.DEVNULL, env=plume_env(RUST_LOG="error"),
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception:  # noqa: BLE001
         return None

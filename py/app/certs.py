@@ -63,8 +63,7 @@ def inspect(p12: str, password: str, provision: Optional[str]) -> dict:
     if provision:
         args += ["--provision", provision]
     r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
-                       stdin=subprocess.DEVNULL, env={**os.environ, "RUST_LOG": "error", "NO_COLOR": "1",
-                                                      "PLUME_P12_PASSWORD": password},
+                       stdin=subprocess.DEVNULL, env=core.plume_env(RUST_LOG="error", NO_COLOR="1", PLUME_P12_PASSWORD=password),
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if r.returncode != 0:
         raise core.SignError(core.friendly((r.stdout or "") + "\n" + (r.stderr or "")))
