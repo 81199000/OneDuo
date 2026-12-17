@@ -15,6 +15,7 @@ class FriendlyErrorTests(unittest.TestCase):
             ('Authentication SRP error -20970: Your account information was entered incorrectly.', '苹果找不到这个 Apple ID'),
             ('Authentication SRP error -20970: This Apple Account is not active.', '还没激活'),
             ('Authentication SRP error -20755: This Apple Account is not active.', '还没激活'),
+            ('Anisette error: IO error Permission denied (os error 13)', '没有写入权限'),
             ('HTTP request error 503 attempting to connect to https://gsa.apple.com/grandslam/GsService2', '苹果登录服务暂时拒绝'),
             ('HTTP request error 403 attempting to connect to https://gsa.apple.com/grandslam/GsService2', '拒绝了这台电脑的请求'),
             ('HTTP request error 500 attempting to connect to https://developerservices2.apple.com/x', '苹果服务器暂时出错（HTTP 500）'),
