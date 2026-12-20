@@ -57,7 +57,7 @@ pub enum AnisetteError {
 
 pub const DEFAULT_ANISETTE_URL: &str = "https://ani.f1sh.me/";
 
-pub const DEFAULT_ANISETTE_URL_V3: &str = "https://mac-ani.jkcoxson.com";
+pub const DEFAULT_ANISETTE_URL_V3: &str = "https://ani.sidestore.io";
 
 #[derive(Clone, Debug)]
 pub struct AnisetteConfiguration {
@@ -77,7 +77,10 @@ impl AnisetteConfiguration {
     pub fn new() -> AnisetteConfiguration {
         AnisetteConfiguration {
             anisette_url: DEFAULT_ANISETTE_URL.to_string(),
-            anisette_url_v3: DEFAULT_ANISETTE_URL_V3.to_string(),
+            anisette_url_v3: std::env::var("ONEDUO_ANISETTE_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+                .unwrap_or_else(|| DEFAULT_ANISETTE_URL_V3.to_string()),
             configuration_path: PathBuf::new(),
             macos_serial: "0".to_string(),
         }

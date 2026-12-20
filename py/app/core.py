@@ -101,6 +101,9 @@ def plume_dir() -> Path:
     return Path(base) / "PlumeImpactor"
 
 
+_LAST_GSA_REJECT = [False]   # 上一次 plumesign 失败是否是苹果登录服务拒绝 / anisette 服务器不通
+
+
 def plume_env(**extra) -> dict:
     """调用 plumesign 用的环境变量。默认配置目录写不进去（比如曾被管理员权限建过）时，
     改用本软件自己的数据目录，否则登录会报 Permission denied"""
@@ -816,6 +819,7 @@ class PlumeRunner:
                 self.proc.stdin.flush()
         rc = self.proc.wait()
         text = "\n".join(out)
+        _LAST_GSA_REJECT[0] = rc != 0 and bool(re.search(r"HTTP request error (?:503|429)\b[^\n]*gsa\.apple\.com|Anisette error", text))
         if rc != 0:
             # 界面只显示中文提示，原始报错留在日志里方便排查
             logging.getLogger("onetap").warning("plumesign failed: %s", _error_part(text)[-800:])
@@ -869,8 +873,27 @@ def logout() -> None:
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
+ANISETTE_FALLBACKS = ["https://ani.sidestore.io", "https://mac-ani.jkcoxson.com"]
+
+
 def login(apple_id: str, password: str, on_line, ask_2fa) -> None:
-    PlumeRunner(on_line).run(["account", "login", "-u", normalize_apple_id(apple_id), "-p", password], ask_2fa=ask_2fa)
+    args = ["account", "login", "-u", normalize_apple_id(apple_id), "-p", password]
+    try:
+        PlumeRunner(on_line).run(args, ask_2fa=ask_2fa)
+        return
+    except SignError:
+        if not _LAST_GSA_REJECT[0]:
+            raise
+    for url in ANISETTE_FALLBACKS:
+        logging.getLogger("onetap").warning("login gsa rejected, retry anisette=%s", url)
+        runner = PlumeRunner(on_line)
+        runner.extra_env = {"ONEDUO_ANISETTE_URL": url}
+        try:
+            runner.run(args, ask_2fa=ask_2fa)
+            return
+        except SignError:
+            if url == ANISETTE_FALLBACKS[-1] or not _LAST_GSA_REJECT[0]:
+                raise
 
 
 def wifi_sync(udid: str, on: Optional[bool] = None) -> Optional[bool]:
