@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
-VERSION = "0.3.5"
+VERSION = "0.3.6"
 
 # 应用目录：只读 Cloudflare R2（dl.oneduo.app）。2026-12-17 起国内源 Gitee 取消，不再请求
 R2_BASE = "https://dl.oneduo.app"          # 镜像布局：<app id>/v<版本>/<文件名>、oneduo/catalog/apps.json、<app id>/<app id>.json
