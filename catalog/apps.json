@@ -2,22 +2,22 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.5",
-    "notes": "一键签 0.3.5：安装包下载更稳，太慢会自动换下载源并支持断点续传，不再卡在「签名并安装」不动；电脑上的苹果手机服务没运行时，会直接告诉你原因并可一键启动，不再一直提示「请信任手机」；安装完成后最后一步不再转圈，改成「等你在手机上点「信任」」，不会再误以为还没装完。项目在 GitHub github.com/81199000/OneDuo，作者抖音「無為」（抖音号 102071606）。",
+    "latest": "0.3.6",
+    "notes": "一键签 0.3.6：修复登录 Apple ID 时提示「苹果登录服务暂时拒绝」、一直登录不上的问题；登录服务器被拒时会自动换一台重试。项目在 GitHub github.com/81199000/OneDuo，作者抖音「無為」（抖音号 102071606）。",
     "download": {
       "github": "https://oneduo.app/#download",
       "site": "https://oneduo.app/#download"
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.5-macos-universal.zip",
-        "size": 30305270,
-        "sha256": "7f074c606e5e1eb8189ee32d20520a448b44c81e97cf2277b20521c6960d2b32"
+        "name": "OneDuo-0.3.6-macos-universal.zip",
+        "size": 30303695,
+        "sha256": "ae50142907c54823ab2aaa12927f3135fed29595cfd9ce2aef40715027f69548"
       },
       "windows": {
-        "name": "OneDuo-0.3.5-windows-x64-setup.exe",
-        "size": 50269093,
-        "sha256": "553b7e5cac1f3a75fd1697dff1ffcd24de2050bfbf1130ffb0ba43052aa841ec"
+        "name": "OneDuo-0.3.6-windows-x64-setup.exe",
+        "size": 50277331,
+        "sha256": "a0cdb9a7a84df3eda993943ca4da0e1dfbe2e18016328ae03bdbc941f79e76fd"
       }
     }
   },
