@@ -100,6 +100,12 @@ class LoginRetryTests(unittest.TestCase):
         self.assertEqual(names, {"plume/accounts.json", "plume/anisette.json", "plume/state.plist", "plume/state-abc.plist"})
         self.assertTrue(summary["apple_id"])
 
+    def test_new_identity_notice_reaches_ui(self):
+        line = "retry with new identity"
+        self.assertIn(line, Path(core.__file__).read_text("utf-8"))
+        self.assertNotIn("PLUME_", line)      # webui 的 on_line 会丢掉带 PLUME_ 的行
+        self.assertIn("换新的", core.progress_text(line))
+
     def test_messages(self):
         self.assertIn("-29004", core.friendly("Error: Authentication SRP error -29004: This action could not be completed due to possible environment mismatch."))
 

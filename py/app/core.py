@@ -752,7 +752,7 @@ def _error_part(msg: str) -> str:
 _PROGRESS = [
     (r"^Logging in", "正在登录 Apple ID…"),
     (r"^Restoring session for", "正在恢复 Apple ID 登录…"),
-    (r"^PLUME_NEW_IDENTITY", "苹果没认可这次的设备身份，正在换新的重试…"),
+    (r"^retry with new identity", "苹果没认可这次的设备身份，正在换新的重试…"),
     (r"^Apple 登录服务回 HTTP", "苹果登录服务繁忙，正在自动重试…"),
     (r"^Apple 返回 -23782", "苹果需要更新的登录身份，正在自动重试…"),
     (r"^Successfully logged in", "Apple ID 登录成功"),
@@ -932,7 +932,7 @@ def login(apple_id: str, password: str, on_line, ask_2fa) -> None:
                 if tried >= MAX_IDENTITIES:
                     raise
                 reset = True
-                on_line("PLUME_NEW_IDENTITY")
+                on_line("retry with new identity")
             elif left:
                 url = left.pop(0)
             else:
