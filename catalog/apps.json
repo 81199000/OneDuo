@@ -2,22 +2,22 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.6",
-    "notes": "一键签 0.3.6：修复登录 Apple ID 时提示「苹果登录服务暂时拒绝」、一直登录不上的问题；登录服务器被拒时会自动换一台重试。项目在 GitHub github.com/81199000/OneDuo，作者抖音「無為」（抖音号 102071606）。",
+    "latest": "0.3.7",
+    "notes": "一键签 0.3.7：改进 Apple ID 登录。遇到错误 -29004（苹果不认设备身份）会自动换新身份重试，苹果登录服务繁忙（503）时会自动多试几次；输过验证码后不会再从头重来、重复发验证码。已经登录的不用重新登录。如果重试后仍登不上，请隔一段时间再试，并在「问题反馈」里告诉我们。项目在 GitHub github.com/81199000/OneDuo，作者抖音「無為」（抖音号 102071606）。",
     "download": {
       "github": "https://oneduo.app/#download",
       "site": "https://oneduo.app/#download"
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.6-macos-universal.zip",
-        "size": 30303695,
-        "sha256": "ae50142907c54823ab2aaa12927f3135fed29595cfd9ce2aef40715027f69548"
+        "name": "OneDuo-0.3.7-macos-universal.zip",
+        "size": 30320724,
+        "sha256": "7195a00b7ef07eb9470de1472f734c0dbf1e8f80b123cdc423d2fa312a88efd3"
       },
       "windows": {
-        "name": "OneDuo-0.3.6-windows-x64-setup.exe",
-        "size": 50277331,
-        "sha256": "a0cdb9a7a84df3eda993943ca4da0e1dfbe2e18016328ae03bdbc941f79e76fd"
+        "name": "OneDuo-0.3.7-windows-x64-setup.exe",
+        "size": 50311662,
+        "sha256": "7b217c4affecb58475434b74426e78bbf727a3c8aca995933255161af6a07bf7"
       }
     }
   },
