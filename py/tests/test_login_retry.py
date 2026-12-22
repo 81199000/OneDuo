@@ -60,7 +60,19 @@ class LoginRetryTests(unittest.TestCase):
         self.assertEqual(core._session_anisette(), {"ONEDUO_ANISETTE_URL": JK})
 
     def test_gives_up(self):
-        self.assertEqual(self.login(["mismatch"] * 3), ([(SIDE, False), (SIDE, True), (JK, False)], "mismatch", None))
+        n = core.MAX_IDENTITIES
+        self.assertEqual(self.login(["mismatch"] * n), ([(SIDE, False)] + [(SIDE, True)] * (n - 1), "mismatch", None))
+
+    def test_many_rejected_identities_then_ok(self):
+        calls, err, url = self.login(["mismatch"] * 6 + ["ok"])
+        self.assertEqual((len(calls), err, url), (7, None, SIDE))
+
+    def test_server_dies_while_changing_identity(self):
+        # 换到另一台后仍然用全新身份，不捡回那台上可能已被拒的旧身份
+        self.assertEqual(self.login(["mismatch", "anisette", "ok"]), ([(SIDE, False), (SIDE, True), (JK, True)], None, JK))
+
+    def test_both_servers_down(self):
+        self.assertEqual(self.login(["anisette"] * 2), ([(SIDE, False), (JK, False)], "anisette", None))
 
     def test_wrong_password_not_retried(self):
         self.assertEqual(self.login(["other"]), ([(SIDE, False)], "other", None))

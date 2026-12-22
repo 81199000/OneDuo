@@ -41,6 +41,13 @@ impl Account {
             "X-MMe-Client-Info",
             HeaderValue::from_str(&valid_anisette.get_header("x-mme-client-info")?).unwrap(),
         );
+        // 苹果自己的客户端除了包体，请求头里也带机器号和设备号；缺了更容易被前端回 503（xtool 实测）
+        for name in ["X-Apple-I-MD-M", "X-Mme-Device-Id"] {
+            gsa_headers.insert(
+                reqwest::header::HeaderName::from_bytes(name.as_bytes()).unwrap(),
+                HeaderValue::from_str(&valid_anisette.get_header(name)?).unwrap(),
+            );
+        }
 
         let header = RequestHeader {
             version: "1.0.1".to_string(),

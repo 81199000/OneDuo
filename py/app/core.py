@@ -101,7 +101,7 @@ def plume_dir() -> Path:
     return Path(base) / "PlumeImpactor"
 
 
-_LAST_FAIL = [""]   # 上一次 plumesign 失败要不要换法重试：anisette（验证服务器不通）/ mismatch（-29004）/ 空
+_LAST_FAIL = [""]   # 上一次 plumesign 失败要不要换法重试：anisette（验证服务器不通）/ mismatch（-29004 / -22410，苹果不认这份设备身份）/ 空
 
 
 def _base_env() -> dict:
@@ -670,8 +670,8 @@ _FRIENDLY = [
     # -80044/-80045/-80046「This action cannot be completed at this time」：苹果风控暂时不收这类登录
     (r"\bAuthentication SRP error (-8004\d)\b|action cannot be completed at this time",
      r"苹果暂时不接受这次登录（错误 \1），过一段时间再试；一直不行请升级一键签到最新版"),
-    (r"SRP error -29004\b|possible environment mismatch",
-     "苹果没认可这次登录的设备身份（错误 -29004，和密码无关），已自动换新身份重试仍不行；过一段时间再试，或换个网络"),
+    (r"SRP error -(29004|22410)\b|possible environment mismatch",
+     "苹果没认可这次登录的设备身份（错误 -29004 / -22410，和密码无关），已自动换过多份身份仍不行；过一段时间再试，或换个网络"),
     (r"Unexpected response from IDMS|SRP error -1\b", "苹果登录服务返回异常，过几分钟再试"),
     # 苹果需要先在官方设备上处理账号（repair = 补安全信息/同意新条款，其余为别的附加步骤）
     (r"extra step required: repair",
@@ -752,6 +752,7 @@ def _error_part(msg: str) -> str:
 _PROGRESS = [
     (r"^Logging in", "正在登录 Apple ID…"),
     (r"^Restoring session for", "正在恢复 Apple ID 登录…"),
+    (r"^PLUME_NEW_IDENTITY", "苹果没认可这次的设备身份，正在换新的重试…"),
     (r"^Apple 登录服务回 HTTP", "苹果登录服务繁忙，正在自动重试…"),
     (r"^Apple 返回 -23782", "苹果需要更新的登录身份，正在自动重试…"),
     (r"^Successfully logged in", "Apple ID 登录成功"),
@@ -844,7 +845,7 @@ class PlumeRunner:
                 self.proc.stdin.flush()
         rc = self.proc.wait()
         text = "\n".join(out)
-        _LAST_FAIL[0] = "" if rc == 0 else "mismatch" if "SRP error -29004" in text else "anisette" if "Anisette error" in text else ""
+        _LAST_FAIL[0] = "" if rc == 0 else "mismatch" if re.search(r"SRP error -(?:29004|22410)\b", text) else "anisette" if "Anisette error" in text else ""
         if rc != 0:
             # 界面只显示中文提示，原始报错留在日志里方便排查
             logging.getLogger("onetap").warning("plumesign failed: %s", _error_part(text)[-800:])
@@ -898,12 +899,13 @@ def logout() -> None:
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
+MAX_IDENTITIES = 10   # 苹果随机拒掉约一半的新设备身份，同一份再试还是被拒，只能换新的
 ANISETTE_SERVERS = ["https://ani.sidestore.io", "https://mac-ani.jkcoxson.com"]
 
 
 def login(apple_id: str, password: str, on_line, ask_2fa) -> None:
     """苹果回 503 由 plumesign 自己逐个请求重试；这里只管两种换法：
-    验证服务器不通 → 换一台；-29004（设备身份对不上）→ 同一台换全新身份再试一次。
+    验证服务器不通 → 换一台；-29004 / -22410（苹果不认这份设备身份）→ 换全新身份，最多 MAX_IDENTITIES 份。
     用户已经输过验证码就不再重跑：重跑会再发一个验证码，前一个作废"""
     args = ["account", "login", "-u", normalize_apple_id(apple_id), "-p", password]
     asked = []
@@ -912,7 +914,7 @@ def login(apple_id: str, password: str, on_line, ask_2fa) -> None:
         asked.append(1)
         return ask_2fa(*a)
 
-    url, reset, resets = ANISETTE_SERVERS[0], False, 0
+    url, reset, tried = ANISETTE_SERVERS[0], False, 0
     left = list(ANISETTE_SERVERS[1:])
     while True:
         runner = PlumeRunner(on_line)
@@ -925,10 +927,14 @@ def login(apple_id: str, password: str, on_line, ask_2fa) -> None:
             why = _LAST_FAIL[0]
             if asked or not why:
                 raise
-            if why == "mismatch" and not resets:
-                reset, resets = True, 1
+            if why == "mismatch":
+                tried += 1
+                if tried >= MAX_IDENTITIES:
+                    raise
+                reset = True
+                on_line("PLUME_NEW_IDENTITY")
             elif left:
-                url, reset = left.pop(0), False
+                url = left.pop(0)
             else:
                 raise
             logging.getLogger("onetap").warning("login retry after %s: anisette=%s new_identity=%s", why, url, reset)
