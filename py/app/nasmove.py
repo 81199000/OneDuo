@@ -97,10 +97,17 @@ def build_bundle() -> tuple[bytes, dict]:
                 z.writestr(f"lockdown/{u}.plist", rec)
                 summary["devices"].append(u)
         pd = _plume_dir()
+        renew = (pd / "anisette.json").is_file() and any(pd.glob("state-*.plist"))
         for name in ("accounts.json", "anisette.json", *sorted(p.name for p in pd.glob("state*.plist"))):
+            if renew and name == "state.plist":
+                continue
             if (pd / name).is_file():
                 z.write(pd / name, f"plume/{name}")
                 summary["apple_id"] = summary["apple_id"] or name == "accounts.json"
+        # 旧版 NAS（0.2.5 及以前）只认 state.plist：有新身份记录时，把正在用的那份也按旧名字带过去
+        active = sorted(pd.glob("state-*.plist"), key=lambda p: p.stat().st_mtime)
+        if renew:
+            z.write(active[-1], "plume/state.plist")
         if (pd / "keys").is_dir():
             for f in (pd / "keys").rglob("*"):
                 if f.is_file():

@@ -92,11 +92,14 @@ class LoginRetryTests(unittest.TestCase):
 
     def test_nas_bundle_carries_identity(self):
         for n in ("accounts.json", "anisette.json", "state.plist", "state-abc.plist"):
-            (self.dir / n).write_text("{}")
+            (self.dir / n).write_text(n)
         with mock.patch.object(nasmove, "_udids", lambda: []), mock.patch.object(core, "data_dir", lambda: self.dir / "none"), \
                 mock.patch.object(nasmove.autopilot, "load", lambda: {}):
             raw, summary = nasmove.build_bundle()
-        names = set(zipfile.ZipFile(io.BytesIO(raw)).namelist())
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        names = set(z.namelist())
+        self.assertEqual(len(names), len(z.namelist()))
+        self.assertEqual(z.read("plume/state.plist"), b"state-abc.plist")   # 旧版 NAS 拿到的是正在用的身份
         self.assertEqual(names, {"plume/accounts.json", "plume/anisette.json", "plume/state.plist", "plume/state-abc.plist"})
         self.assertTrue(summary["apple_id"])
 
