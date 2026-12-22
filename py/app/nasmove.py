@@ -3,7 +3,7 @@
 把这台电脑上的东西打成一个 zip 传给 NAS 版的 /api/import：
 - 手机配对记录：问本机 usbmuxd 要（Mac / Windows 的 Apple 驱动都存着，和访达 / iTunes 同一份）。
   有了它 NAS 不用插数据线，手机在同一 Wi‑Fi 里就能被找到、装 App。
-- Apple ID 登录状态：plumesign 的 accounts.json / state.plist / keys（是苹果给的令牌，不含密码）
+- Apple ID 登录状态：plumesign 的 accounts.json / anisette.json / state*.plist / keys（是苹果给的令牌，不含密码）
 - 一键签自己的数据：安装记录、软件源、证书、自己加的 IPA
 用户只要填 NAS 地址点一下。
 """
@@ -97,7 +97,7 @@ def build_bundle() -> tuple[bytes, dict]:
                 z.writestr(f"lockdown/{u}.plist", rec)
                 summary["devices"].append(u)
         pd = _plume_dir()
-        for name in ("accounts.json", "state.plist"):
+        for name in ("accounts.json", "anisette.json", *sorted(p.name for p in pd.glob("state*.plist"))):
             if (pd / name).is_file():
                 z.write(pd / name, f"plume/{name}")
                 summary["apple_id"] = summary["apple_id"] or name == "accounts.json"

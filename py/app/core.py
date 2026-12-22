@@ -97,16 +97,15 @@ def plume_dir() -> Path:
     """plumesign 存登录令牌和设备身份（state.plist）的目录"""
     if sys.platform == "win32":
         return Path(os.environ.get("APPDATA", str(Path.home()))) / "PlumeImpactor"
-    base = plume_env().get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    base = _base_env().get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return Path(base) / "PlumeImpactor"
 
 
-_LAST_GSA_REJECT = [False]   # 上一次 plumesign 失败是否是苹果登录服务拒绝 / anisette 服务器不通
+_LAST_FAIL = [""]   # 上一次 plumesign 失败要不要换法重试：anisette（验证服务器不通）/ mismatch（-29004 / -22410，苹果不认这份设备身份）/ 空
 
 
-def plume_env(**extra) -> dict:
-    """调用 plumesign 用的环境变量。默认配置目录写不进去（比如曾被管理员权限建过）时，
-    改用本软件自己的数据目录，否则登录会报 Permission denied"""
+def _base_env() -> dict:
+    """默认配置目录写不进去（比如曾被管理员权限建过）时，改用本软件自己的数据目录，否则登录会报 Permission denied"""
     global _plume_env_cache
     if _plume_env_cache is None:
         env = dict(os.environ)
@@ -118,7 +117,30 @@ def plume_env(**extra) -> dict:
                 logging.getLogger("onetap").warning("plume config dir not writable: %s, use %s", base, alt)
                 env["XDG_CONFIG_HOME"] = str(alt)
         _plume_env_cache = env
-    return {**_plume_env_cache, **extra}
+    return _plume_env_cache
+
+
+def _session_anisette() -> dict:
+    """登录、续签、签名必须用同一台 anisette 服务器和同一份设备身份，否则苹果回 -29004。
+    登录成功时把用的服务器记进 anisette.json；没有记录但已登录 = 0.3.6 及以前登的，沿用旧身份"""
+    d = plume_dir()
+    try:
+        url = json.loads((d / "anisette.json").read_text("utf-8")).get("url")
+        if isinstance(url, str) and url.startswith("https://"):
+            return {"ONEDUO_ANISETTE_URL": url}
+    except (OSError, ValueError, AttributeError):
+        pass
+    try:
+        if json.loads((d / "accounts.json").read_text("utf-8")).get("accounts"):
+            return {"ONEDUO_ANISETTE_LEGACY": "1"}
+    except (OSError, ValueError, AttributeError):
+        pass
+    return {}
+
+
+def plume_env(**extra) -> dict:
+    """调用 plumesign 用的环境变量"""
+    return {**_base_env(), **_session_anisette(), **extra}
 
 
 def normalize_apple_id(apple_id: str) -> str:
@@ -648,6 +670,8 @@ _FRIENDLY = [
     # -80044/-80045/-80046「This action cannot be completed at this time」：苹果风控暂时不收这类登录
     (r"\bAuthentication SRP error (-8004\d)\b|action cannot be completed at this time",
      r"苹果暂时不接受这次登录（错误 \1），过一段时间再试；一直不行请升级一键签到最新版"),
+    (r"SRP error -(29004|22410)\b|possible environment mismatch",
+     "苹果没认可这次登录的设备身份（错误 -29004 / -22410，和密码无关），已自动换过多份身份仍不行；过一段时间再试，或换个网络"),
     (r"Unexpected response from IDMS|SRP error -1\b", "苹果登录服务返回异常，过几分钟再试"),
     # 苹果需要先在官方设备上处理账号（repair = 补安全信息/同意新条款，其余为别的附加步骤）
     (r"extra step required: repair",
@@ -728,6 +752,8 @@ def _error_part(msg: str) -> str:
 _PROGRESS = [
     (r"^Logging in", "正在登录 Apple ID…"),
     (r"^Restoring session for", "正在恢复 Apple ID 登录…"),
+    (r"^retry with new identity", "苹果没认可这次的设备身份，正在换新的重试…"),
+    (r"^Apple 登录服务回 HTTP", "苹果登录服务繁忙，正在自动重试…"),
     (r"^Apple 返回 -23782", "苹果需要更新的登录身份，正在自动重试…"),
     (r"^Successfully logged in", "Apple ID 登录成功"),
     (r"^Registering device: (.+?) \(", r"正在把手机「\1」登记到 Apple ID…"),
@@ -819,7 +845,7 @@ class PlumeRunner:
                 self.proc.stdin.flush()
         rc = self.proc.wait()
         text = "\n".join(out)
-        _LAST_GSA_REJECT[0] = rc != 0 and bool(re.search(r"HTTP request error (?:503|429)\b[^\n]*gsa\.apple\.com|Anisette error", text))
+        _LAST_FAIL[0] = "" if rc == 0 else "mismatch" if re.search(r"SRP error -(?:29004|22410)\b", text) else "anisette" if "Anisette error" in text else ""
         if rc != 0:
             # 界面只显示中文提示，原始报错留在日志里方便排查
             logging.getLogger("onetap").warning("plumesign failed: %s", _error_part(text)[-800:])
@@ -873,27 +899,54 @@ def logout() -> None:
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
-ANISETTE_FALLBACKS = ["https://ani.sidestore.io", "https://mac-ani.jkcoxson.com"]
+MAX_IDENTITIES = 10   # 苹果随机拒掉约一半的新设备身份，同一份再试还是被拒，只能换新的
+ANISETTE_SERVERS = ["https://ani.sidestore.io", "https://mac-ani.jkcoxson.com"]
 
 
 def login(apple_id: str, password: str, on_line, ask_2fa) -> None:
+    """苹果回 503 由 plumesign 自己逐个请求重试；这里只管两种换法：
+    验证服务器不通 → 换一台；-29004 / -22410（苹果不认这份设备身份）→ 换全新身份，最多 MAX_IDENTITIES 份。
+    用户已经输过验证码就不再重跑：重跑会再发一个验证码，前一个作废"""
     args = ["account", "login", "-u", normalize_apple_id(apple_id), "-p", password]
-    try:
-        PlumeRunner(on_line).run(args, ask_2fa=ask_2fa)
-        return
-    except SignError:
-        if not _LAST_GSA_REJECT[0]:
-            raise
-    for url in ANISETTE_FALLBACKS:
-        logging.getLogger("onetap").warning("login gsa rejected, retry anisette=%s", url)
+    asked = []
+
+    def ask(*a):
+        asked.append(1)
+        return ask_2fa(*a)
+
+    url, reset, tried = ANISETTE_SERVERS[0], False, 0
+    left = list(ANISETTE_SERVERS[1:])
+    while True:
         runner = PlumeRunner(on_line)
-        runner.extra_env = {"ONEDUO_ANISETTE_URL": url}
+        runner.extra_env = {"ONEDUO_ANISETTE_URL": url, "ONEDUO_ANISETTE_LEGACY": "",
+                            "ONEDUO_ANISETTE_RESET": "1" if reset else ""}
+        _LAST_FAIL[0] = ""
         try:
-            runner.run(args, ask_2fa=ask_2fa)
-            return
+            runner.run(args, ask_2fa=ask if ask_2fa else None)
         except SignError:
-            if url == ANISETTE_FALLBACKS[-1] or not _LAST_GSA_REJECT[0]:
+            why = _LAST_FAIL[0]
+            if asked or not why:
                 raise
+            if why == "mismatch":
+                tried += 1
+                if tried >= MAX_IDENTITIES:
+                    raise
+                reset = True
+                on_line("retry with new identity")
+            elif left:
+                url = left.pop(0)
+            else:
+                raise
+            logging.getLogger("onetap").warning("login retry after %s: anisette=%s new_identity=%s", why, url, reset)
+            continue
+        try:
+            f = plume_dir() / "anisette.json"
+            tmp = f.with_name("anisette.json.tmp")
+            tmp.write_text(json.dumps({"url": url}), "utf-8")
+            os.replace(tmp, f)
+        except OSError as e:
+            logging.getLogger("onetap").warning("save anisette server failed: %s", e)
+        return
 
 
 def wifi_sync(udid: str, on: Optional[bool] = None) -> Optional[bool]:

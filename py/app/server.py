@@ -132,7 +132,7 @@ def _safe_rel(name: str) -> bool:
 def import_bundle(raw: bytes) -> dict:
     """zip 里的目录：
     lockdown/<UDID>.plist        手机配对记录（电脑上 usbmuxd 读出来的）
-    plume/accounts.json, plume/state.plist, plume/keys/<team>/key.pem   Apple ID 登录状态（不含密码）
+    plume/accounts.json, plume/anisette.json, plume/state*.plist, plume/keys/<team>/key.pem   Apple ID 登录状态（不含密码）
     app/installs.json sources.json certs.json prefs.json, app/certs/..., app/custom/...
     """
     z = zipfile.ZipFile(io.BytesIO(raw))

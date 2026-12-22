@@ -31,6 +31,9 @@ pub enum AnisetteError {
     InvalidArgument(String),
     #[error("Anisette not provisioned!")]
     AnisetteNotProvisioned,
+    /// anisette 服务器回了报错 / 不是 JSON（网页、空包）。以前这里直接 panic，界面只剩一句 RUST_BACKTRACE
+    #[error("Anisette server error: {0}")]
+    ServerError(String),
     #[error("Plist serialization error {0}")]
     PlistError(#[from] plist::Error),
     #[error("Request Error {0}")]
