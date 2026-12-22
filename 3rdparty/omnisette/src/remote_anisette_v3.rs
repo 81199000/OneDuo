@@ -2,7 +2,6 @@
 
 use std::{collections::HashMap, fs, io::Cursor, path::PathBuf};
 
-use crate::adi_proxy::LOOKUP_CLIENT_INFO;
 use async_trait::async_trait;
 use base64::Engine;
 use base64::engine::general_purpose;
@@ -82,6 +81,59 @@ struct AnisetteClientInfo {
     user_agent: String,
 }
 
+/// 苹果登录前端（gsa.apple.com）按 X-Mme-Client-Info 概率性回 503 网页（不进账号校验）。
+/// 2026-12 实测同一网络、同一时段交替各发 30 次 SRP init：
+///   iloader 2.4.5 的 Mac OS X 27.2.1 身份 9/30 通过；sidestore 报的 Mac OS X 10.12.6 2/30；
+///   jkcoxson 报的 macOS 27.0 0/30（OS 写成 "macOS" 的身份几乎全 503）。
+/// Windows/iTunes 身份虽然 SRP init 通过率更高，但 Mac 型 anisette 服务器开通不了（-29003）、
+/// 混用又是 403，不能用。所以默认不用服务器报的身份，固定用 iloader 的较新 Mac 身份；
+/// 剩下的 503 由 plume_core 逐个请求重试。
+/// 开通（provision）和登录必须用同一个身份，否则苹果回 -29004 environment mismatch。
+pub const MAC_CLIENT_INFO: &str =
+    "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
+pub const MAC_USER_AGENT: &str = "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0";
+
+/// 0.3.6 及以前登录的会话：继续用当时的 state.plist 和服务器报的身份，升级后不逼用户重新登录。
+/// 由界面层在「已登录、但没有新身份记录」时设置；重新登录后就不再走这里
+fn legacy_session() -> bool {
+    std::env::var("ONEDUO_ANISETTE_LEGACY").is_ok_and(|v| v == "1")
+}
+
+/// 环境变量 ONEDUO_CLIENT_INFO=server 时改用 anisette 服务器报的身份（应急开关），默认固定身份
+fn identity_override() -> Option<AnisetteClientInfo> {
+    if legacy_session() {
+        return None;
+    }
+    let which = std::env::var("ONEDUO_CLIENT_INFO").unwrap_or_default();
+    if which.trim().eq_ignore_ascii_case("server") {
+        return None;
+    }
+    Some(AnisetteClientInfo {
+        client_info: MAC_CLIENT_INFO.to_string(),
+        user_agent: MAC_USER_AGENT.to_string(),
+    })
+}
+
+/// 读 anisette 服务器的 JSON 回复；不是 JSON 时（网页、空包、502 页）给出能看懂的错误，
+/// 不再是 serde 的 "expected value at line 1 column 1"
+async fn read_server_json<T: serde::de::DeserializeOwned>(
+    resp: reqwest::Response,
+) -> Result<T, AnisetteError> {
+    let status = resp.status();
+    let url = resp.url().to_string();
+    let text = resp.text().await?;
+    serde_json::from_str(&text).map_err(|_| {
+        let snippet: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let snippet: String = snippet.chars().take(80).collect();
+        AnisetteError::ServerError(format!(
+            "anisette server returned non-JSON (HTTP {}) from {}: {}",
+            status.as_u16(),
+            url,
+            snippet
+        ))
+    })
+}
+
 #[derive(Serialize, Deserialize)]
 pub struct AnisetteState {
     #[serde(
@@ -142,6 +194,7 @@ pub struct AnisetteData {
     one_time_password: String,
     routing_info: String,
     device_description: String,
+    user_agent: String,
     local_user_id: String,
     device_unique_identifier: String,
 }
@@ -171,14 +224,30 @@ impl AnisetteData {
                     "X-Mme-Client-Info".to_string(),
                     self.device_description.clone(),
                 ),
+                // plume_core 取出来当登录请求的 User-Agent（和开通时一致），不进 cpd
+                ("User-Agent".to_string(), self.user_agent.clone()),
             ]
             .into_iter(),
         )
     }
 }
 
+/// 苹果开通接口的 plist 回复；回的是网页（503 等）时给出能看懂的错误
+fn apple_plist(text: &str, what: &str) -> Result<plist::Value, AnisetteError> {
+    plist::Value::from_reader(Cursor::new(text)).map_err(|_| {
+        let snippet: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        AnisetteError::ServerError(format!(
+            "{what}: Apple returned non-plist: {}",
+            snippet.chars().take(80).collect::<String>()
+        ))
+    })
+}
+
 fn make_reqwest() -> Result<Client, AnisetteError> {
     Ok(ClientBuilder::new()
+        // 服务器不通时别让界面一直转圈
+        .connect_timeout(std::time::Duration::from_secs(15))
+        .timeout(std::time::Duration::from_secs(40))
         .http1_title_case_headers()
         .danger_accept_invalid_certs(true) // TODO: pin the apple certificate
         .build()?)
@@ -186,14 +255,14 @@ fn make_reqwest() -> Result<Client, AnisetteError> {
 
 impl AnisetteClient {
     pub async fn new(url: String) -> Result<AnisetteClient, AnisetteError> {
+        // 默认用固定身份，此时不依赖服务器的 /v3/client_info（有的服务器这里回网页/超时）
+        if let Some(client_info) = identity_override() {
+            return Ok(AnisetteClient { client_info, url });
+        }
         let path = format!("{}/v3/client_info", url);
         let http_client = make_reqwest()?;
-        let client_info = http_client
-            .get(path)
-            .send()
-            .await?
-            .json::<AnisetteClientInfo>()
-            .await?;
+        let resp = http_client.get(path).send().await?;
+        let client_info = read_server_json::<AnisetteClientInfo>(resp).await?;
         Ok(AnisetteClient { client_info, url })
     }
 
@@ -251,19 +320,14 @@ impl AnisetteClient {
             },
         }
 
-        let headers = http_client
-            .post(path)
-            .json(&body)
-            .send()
-            .await?
-            .json::<AnisetteHeaders>()
-            .await?;
+        let resp = http_client.post(path).json(&body).send().await?;
+        let headers = read_server_json::<AnisetteHeaders>(resp).await?;
         match headers {
             AnisetteHeaders::GetHeadersError { message } => {
                 if message.contains("-45061") {
                     Err(AnisetteError::AnisetteNotProvisioned)
                 } else {
-                    panic!("Unknown error {}", message)
+                    Err(AnisetteError::ServerError(message))
                 }
             }
             AnisetteHeaders::Headers {
@@ -275,6 +339,7 @@ impl AnisetteClient {
                 one_time_password,
                 routing_info,
                 device_description: self.client_info.client_info.clone(),
+                user_agent: self.client_info.user_agent.clone(),
                 local_user_id: encode_hex(&state.md_lu()),
                 device_unique_identifier: state.device_id(),
             }),
@@ -288,31 +353,32 @@ impl AnisetteClient {
             .build_apple_request(
                 &state,
                 http_client.get("https://gsa.apple.com/grandslam/GsService2/lookup"),
-                LOOKUP_CLIENT_INFO,
+                // 和开通、登录用同一个身份（以前这里固定报 macOS 13.1，和后面对不上）
+                &self.client_info.client_info,
             )
             .send()
             .await?;
         let text = resp.text().await?;
 
-        let protocol_val = plist::Value::from_reader(Cursor::new(text.as_str()))?;
+        // 苹果前端偶尔对 lookup 回 503 网页；开通地址多年没变，拿不到就用固定地址（以前这里直接 unwrap 崩溃）
+        const MID_START: &str = "https://gsa.apple.com/grandslam/MidService/startMachineProvisioning";
+        const MID_FINISH: &str = "https://gsa.apple.com/grandslam/MidService/finishMachineProvisioning";
+        let protocol_val = plist::Value::from_reader(Cursor::new(text.as_str())).ok();
         let urls = protocol_val
-            .as_dictionary()
-            .unwrap()
-            .get("urls")
-            .unwrap()
-            .as_dictionary()
-            .unwrap();
-
-        let start_provisioning_url = urls
-            .get("midStartProvisioning")
-            .unwrap()
-            .as_string()
-            .unwrap();
-        let end_provisioning_url = urls
-            .get("midFinishProvisioning")
-            .unwrap()
-            .as_string()
-            .unwrap();
+            .as_ref()
+            .and_then(|v| v.as_dictionary())
+            .and_then(|d| d.get("urls"))
+            .and_then(|u| u.as_dictionary());
+        let url_of = |key: &str, fallback: &str| {
+            urls.and_then(|u| u.get(key))
+                .and_then(|v| v.as_string())
+                .unwrap_or(fallback)
+                .to_string()
+        };
+        let start_provisioning_url = url_of("midStartProvisioning", MID_START);
+        let end_provisioning_url = url_of("midFinishProvisioning", MID_FINISH);
+        let start_provisioning_url = start_provisioning_url.as_str();
+        let end_provisioning_url = end_provisioning_url.as_str();
         debug!(
             "Got provisioning urls: {} and {}",
             start_provisioning_url, end_provisioning_url
@@ -338,8 +404,15 @@ impl AnisetteClient {
         }
 
         loop {
-            let Some(Ok(data)) = connection.next().await else {
-                continue;
+            // 以前连接断开后 next() 一直返回 None，这里 continue 成死循环：界面「一直转圈无响应」
+            let data = match connection.next().await {
+                Some(Ok(data)) => data,
+                Some(Err(e)) => return Err(e.into()),
+                None => {
+                    return Err(AnisetteError::ServerError(
+                        "anisette provisioning connection closed early".to_string(),
+                    ));
+                }
             };
             if data.is_text() {
                 let txt = data.to_text().unwrap();
@@ -374,18 +447,18 @@ impl AnisetteClient {
                             .await?;
                         let text = resp.text().await?;
 
-                        let protocol_val = plist::Value::from_reader(Cursor::new(text.as_str()))?;
+                        let protocol_val = apple_plist(&text, "startMachineProvisioning")?;
                         let spim = protocol_val
                             .as_dictionary()
-                            .unwrap()
-                            .get("Response")
-                            .unwrap()
-                            .as_dictionary()
-                            .unwrap()
-                            .get("spim")
-                            .unwrap()
-                            .as_string()
-                            .unwrap();
+                            .and_then(|d| d.get("Response"))
+                            .and_then(|r| r.as_dictionary())
+                            .and_then(|r| r.get("spim"))
+                            .and_then(|v| v.as_string())
+                            .ok_or_else(|| {
+                                AnisetteError::ServerError(
+                                    "startMachineProvisioning: no spim".to_string(),
+                                )
+                            })?;
 
                         debug!("GiveStartProvisioningData");
                         #[derive(Serialize)]
@@ -416,14 +489,16 @@ impl AnisetteClient {
                             .await?;
                         let text = resp.text().await?;
 
-                        let protocol_val = plist::Value::from_reader(Cursor::new(text.as_str()))?;
+                        let protocol_val = apple_plist(&text, "finishMachineProvisioning")?;
                         let response = protocol_val
                             .as_dictionary()
-                            .unwrap()
-                            .get("Response")
-                            .unwrap()
-                            .as_dictionary()
-                            .unwrap();
+                            .and_then(|d| d.get("Response"))
+                            .and_then(|r| r.as_dictionary())
+                            .ok_or_else(|| {
+                                AnisetteError::ServerError(
+                                    "finishMachineProvisioning: no Response".to_string(),
+                                )
+                            })?;
 
                         debug!("GiveEndProvisioningData");
 
@@ -432,9 +507,28 @@ impl AnisetteClient {
                             ptm: &'t str,
                             tk: &'t str,
                         }
+                        let field = |k: &str| {
+                            response.get(k).and_then(|v| v.as_string()).ok_or_else(|| {
+                                // 苹果拒绝开通时 Response 里只有 Status（ec/em），把它带出来
+                                let status = response
+                                    .get("Status")
+                                    .and_then(|v| v.as_dictionary())
+                                    .map(|d| {
+                                        format!(
+                                            "ec={:?} em={:?}",
+                                            d.get("ec").and_then(|v| v.as_signed_integer()),
+                                            d.get("em").and_then(|v| v.as_string())
+                                        )
+                                    })
+                                    .unwrap_or_default();
+                                AnisetteError::ServerError(format!(
+                                    "finishMachineProvisioning: no {k} {status}"
+                                ))
+                            })
+                        };
                         let end_provisioning = EndProvisioning {
-                            ptm: response.get("ptm").unwrap().as_string().unwrap(),
-                            tk: response.get("tk").unwrap().as_string().unwrap(),
+                            ptm: field("ptm")?,
+                            tk: field("tk")?,
                         };
                         connection
                             .send(Message::Text(
@@ -454,8 +548,23 @@ impl AnisetteClient {
             }
         }
 
+        if state.adi_pb.is_none() {
+            return Err(AnisetteError::ServerError(
+                "anisette provisioning ended without result".to_string(),
+            ));
+        }
         Ok(())
     }
+}
+
+/// state-<服务器+身份的哈希前 12 位>.plist
+pub fn state_file_name(url: &str, client_info: &str) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(url.trim_end_matches('/').as_bytes());
+    hasher.update(b"\n");
+    hasher.update(client_info.as_bytes());
+    let digest = hasher.finalize();
+    format!("state-{}.plist", &encode_hex(&digest)[..12])
 }
 
 pub struct RemoteAnisetteProviderV3 {
@@ -495,12 +604,18 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
 
         fs::create_dir_all(&self.configuration_path)?;
 
-        let config_path = self.configuration_path.join("state.plist");
+        // 设备身份按「anisette 服务器 + 报给苹果的身份」分文件存：换服务器/换身份时不再拿别人开通的
+        // 机器数据去登录（苹果会回 -29004 environment mismatch，而且会一直卡在这个状态）
+        let config_path = self.configuration_path.join(if legacy_session() {
+            "state.plist".to_string()
+        } else {
+            state_file_name(&self.client_url, &client.client_info.client_info)
+        });
+        let reset = std::env::var("ONEDUO_ANISETTE_RESET").is_ok_and(|v| v == "1");
         if self.state.is_none() {
-            self.state = Some(if let Ok(text) = plist::from_file(&config_path) {
-                text
-            } else {
-                AnisetteState::new()
+            self.state = Some(match plist::from_file(&config_path) {
+                Ok(state) if !reset => state,
+                _ => AnisetteState::new(),
             });
         }
 
@@ -518,7 +633,7 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
                     plist::to_file_xml(config_path, state)?;
                     client.get_headers(&state).await?
                 } else {
-                    panic!()
+                    return Err(err);
                 }
             }
         };
@@ -532,6 +647,16 @@ mod tests {
     use crate::remote_anisette_v3::RemoteAnisetteProviderV3;
     use crate::{AnisetteError, DEFAULT_ANISETTE_URL_V3};
     use log::info;
+
+    #[test]
+    fn state_file_is_per_server_and_identity() {
+        use super::{MAC_CLIENT_INFO, state_file_name};
+        let a = state_file_name("https://ani.sidestore.io", MAC_CLIENT_INFO);
+        assert_eq!(a, state_file_name("https://ani.sidestore.io/", MAC_CLIENT_INFO));
+        assert_ne!(a, state_file_name("https://mac-ani.jkcoxson.com", MAC_CLIENT_INFO));
+        assert_ne!(a, state_file_name("https://ani.sidestore.io", "other"));
+        assert_ne!(a, "state.plist");
+    }
 
     #[tokio::test]
     async fn fetch_anisette_remote_v3() -> Result<(), AnisetteError> {

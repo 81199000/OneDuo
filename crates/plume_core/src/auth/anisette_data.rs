@@ -8,12 +8,18 @@ use crate::Error;
 /// 公共 anisette 服务器报的身份是 Mac OS X 10.12.6，苹果对部分账号会拒绝登录：
 /// -23782「A Mac with macOS version 10.13 or later is required」。
 /// 收到这个错误后改用这个较新的 Mac 身份重试，并在本次会话里一直沿用。
+/// 注意 OS 必须写 "Mac OS X"：写 "macOS" 的身份苹果前端几乎全回 503（2026-12 实测 0/12）
 pub const MODERN_CLIENT_INFO: &str =
-    "<MacBookPro13,3> <macOS;13.6.7;22G720> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
+    "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
+
+/// anisette 没给 User-Agent 时的兜底（老值）
+const DEFAULT_USER_AGENT: &str = "akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0";
 
 #[derive(Debug, Clone)]
 pub struct AnisetteData {
     pub base_headers: HashMap<String, String>,
+    /// 和开通设备时同一个 User-Agent（以前登录固定报 Darwin/18.7.0，和身份对不上）
+    pub user_agent: String,
     pub generated_at: SystemTime,
     pub config: AnisetteConfiguration,
     /// 非空时替换 anisette 服务器给的 X-Mme-Client-Info（见 MODERN_CLIENT_INFO）
@@ -23,10 +29,14 @@ pub struct AnisetteData {
 impl AnisetteData {
     pub async fn new(config: AnisetteConfiguration) -> Result<Self, Error> {
         let mut b = AnisetteHeaders::get_anisette_headers_provider(config.clone())?;
-        let base_headers = b.provider.get_authentication_headers().await?;
+        let mut base_headers = b.provider.get_authentication_headers().await?;
+        let user_agent = base_headers
+            .remove("User-Agent")
+            .unwrap_or_else(|| DEFAULT_USER_AGENT.to_string());
 
         Ok(AnisetteData {
             base_headers,
+            user_agent,
             generated_at: SystemTime::now(),
             config,
             client_info_override: None,

@@ -1,0 +1,96 @@
+import io
+import json
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+from app import core, nasmove
+
+SIDE, JK = core.ANISETTE_SERVERS
+
+
+class LoginRetryTests(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.dir = Path(t.name)
+        p = mock.patch.object(core, "plume_dir", lambda: self.dir)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def login(self, results):
+        """results：每次 plumesign 的结果；ok / mismatch / anisette / other，加 +2fa = 期间问过验证码"""
+        calls, left = [], list(results)
+
+        class Fake:
+            def __init__(self, on_line):
+                self.extra_env = {}
+
+            def run(self, args, ask_2fa=None):
+                e = self.extra_env
+                calls.append((e["ONEDUO_ANISETTE_URL"], e["ONEDUO_ANISETTE_RESET"] == "1"))
+                assert e["ONEDUO_ANISETTE_LEGACY"] == ""
+                r = left.pop(0)
+                if r.endswith("+2fa"):
+                    ask_2fa("device", [])
+                    r = r[:-4]
+                if r != "ok":
+                    core._LAST_FAIL[0] = "" if r == "other" else r
+                    raise core.SignError(r)
+
+        err = None
+        with mock.patch.object(core, "PlumeRunner", Fake):
+            try:
+                core.login("a@example.com", "x", lambda s: None, lambda k, p: "123456")
+            except core.SignError as e:
+                err = str(e)
+        f = self.dir / "anisette.json"
+        return calls, err, json.loads(f.read_text())["url"] if f.exists() else None
+
+    def test_success(self):
+        self.assertEqual(self.login(["ok"]), ([(SIDE, False)], None, SIDE))
+
+    def test_mismatch_uses_new_identity_on_same_server(self):
+        self.assertEqual(self.login(["mismatch", "ok"]), ([(SIDE, False), (SIDE, True)], None, SIDE))
+
+    def test_server_down_switches_and_is_remembered(self):
+        self.assertEqual(self.login(["anisette", "ok"]), ([(SIDE, False), (JK, False)], None, JK))
+        self.assertEqual(core._session_anisette(), {"ONEDUO_ANISETTE_URL": JK})
+
+    def test_gives_up(self):
+        self.assertEqual(self.login(["mismatch"] * 3), ([(SIDE, False), (SIDE, True), (JK, False)], "mismatch", None))
+
+    def test_wrong_password_not_retried(self):
+        self.assertEqual(self.login(["other"]), ([(SIDE, False)], "other", None))
+
+    def test_no_rerun_after_code_was_entered(self):
+        self.assertEqual(self.login(["mismatch+2fa"]), ([(SIDE, False)], "mismatch", None))
+
+    def test_session_env(self):
+        self.assertEqual(core._session_anisette(), {})
+        a = self.dir / "accounts.json"
+        a.write_text(json.dumps({"accounts": {}}))
+        self.assertEqual(core._session_anisette(), {})
+        a.write_text(json.dumps({"accounts": {"a@example.com": {}}}))
+        self.assertEqual(core._session_anisette(), {"ONEDUO_ANISETTE_LEGACY": "1"})
+        (self.dir / "anisette.json").write_text("broken")
+        self.assertEqual(core._session_anisette(), {"ONEDUO_ANISETTE_LEGACY": "1"})
+
+    def test_nas_bundle_carries_identity(self):
+        for n in ("accounts.json", "anisette.json", "state.plist", "state-abc.plist"):
+            (self.dir / n).write_text("{}")
+        with mock.patch.object(nasmove, "_udids", lambda: []), mock.patch.object(core, "data_dir", lambda: self.dir / "none"), \
+                mock.patch.object(nasmove.autopilot, "load", lambda: {}):
+            raw, summary = nasmove.build_bundle()
+        names = set(zipfile.ZipFile(io.BytesIO(raw)).namelist())
+        self.assertEqual(names, {"plume/accounts.json", "plume/anisette.json", "plume/state.plist", "plume/state-abc.plist"})
+        self.assertTrue(summary["apple_id"])
+
+    def test_messages(self):
+        self.assertIn("-29004", core.friendly("Error: Authentication SRP error -29004: This action could not be completed due to possible environment mismatch."))
+
+
+if __name__ == "__main__":
+    unittest.main()

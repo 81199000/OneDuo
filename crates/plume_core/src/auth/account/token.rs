@@ -9,7 +9,7 @@ use reqwest::header::{HeaderMap, HeaderValue};
 use crate::Error;
 use sha2::Sha256;
 
-use crate::auth::account::{check_error, parse_response};
+use crate::auth::account::{check_error, post_gsa};
 use crate::auth::{
     Account, AppToken, AuthTokenRequest, AuthTokenRequestBody, GSA_ENDPOINT, RequestHeader,
 };
@@ -35,7 +35,7 @@ impl Account {
         gsa_headers.insert("Accept", HeaderValue::from_str("*/*").unwrap());
         gsa_headers.insert(
             "User-Agent",
-            HeaderValue::from_str("akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0").unwrap(),
+            HeaderValue::from_str(&valid_anisette.user_agent).unwrap(),
         );
         gsa_headers.insert(
             "X-MMe-Client-Info",
@@ -62,16 +62,7 @@ impl Account {
 
         let mut buffer = Vec::new();
         plist::to_writer_xml(&mut buffer, &packet)?;
-        let buffer = String::from_utf8(buffer).unwrap();
-
-        let res = self
-            .client
-            .post(GSA_ENDPOINT)
-            .headers(gsa_headers.clone())
-            .body(buffer)
-            .send()
-            .await;
-        let res = parse_response(res).await?;
+        let res = post_gsa(&self.client, GSA_ENDPOINT, gsa_headers.clone(), buffer).await?;
         let err_check = check_error(&res);
         if err_check.is_err() {
             return Err(err_check.err().unwrap());
