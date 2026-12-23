@@ -2,22 +2,22 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.7",
-    "notes": "一键签 0.3.7：改进 Apple ID 登录。遇到错误 -29004（苹果不认设备身份）会自动换新身份重试，苹果登录服务繁忙（503）时会自动多试几次；输过验证码后不会再从头重来、重复发验证码。已经登录的不用重新登录。如果重试后仍登不上，请隔一段时间再试，并在「问题反馈」里告诉我们。项目在 GitHub github.com/81199000/OneDuo，作者抖音「無為」（抖音号 102071606）。",
+    "latest": "0.3.8",
+    "notes": "一键签 0.3.8：① 证书导入兼容更多 .p12 格式，修复部分证书密码正确却提示「密码不对」。② NAS 版同步 0.3.7 的 Apple ID 登录改进，更新提示也改为按 NAS 版自己的版本判断。NAS 用户请在电脑版「我的手机」→「装到 NAS」里点「升级 / 重装」。③ Apple ID 登录失效时，安装会说明原因并让你重新登录。部分以前登录的用户可能需要重新登录一次，请用同一个 Apple ID。如果仍有问题，请在「问题反馈」里告诉我们。项目在 GitHub github.com/81199000/OneDuo，作者抖音「無為」（抖音号 102071606）。",
     "download": {
       "github": "https://oneduo.app/#download",
       "site": "https://oneduo.app/#download"
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.7-macos-universal.zip",
-        "size": 30320724,
-        "sha256": "7195a00b7ef07eb9470de1472f734c0dbf1e8f80b123cdc423d2fa312a88efd3"
+        "name": "OneDuo-0.3.8-macos-universal.zip",
+        "size": 30345809,
+        "sha256": "7f289a4aa831f59d19bedb9d8284df69d633300f1fbe88af6044cead058d58f9"
       },
       "windows": {
-        "name": "OneDuo-0.3.7-windows-x64-setup.exe",
-        "size": 50311662,
-        "sha256": "7b217c4affecb58475434b74426e78bbf727a3c8aca995933255161af6a07bf7"
+        "name": "OneDuo-0.3.8-windows-x64-setup.exe",
+        "size": 50335196,
+        "sha256": "f06e8176937482d4f623e61b74a269ebacef617f2990d6c4e7a88a44632a9875"
       }
     }
   },
