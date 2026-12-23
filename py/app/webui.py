@@ -184,7 +184,11 @@ class Api:
             self._pilot._last_update_check = time.time()
             self._pilot.poke()
             self.push("refreshed", "发现新版本：" + "、".join(changed) if changed else "已是最新")
-        if cat and core.newer(cat.installer_latest, core.VERSION) and not getattr(self, "_upd_pushed", False):
+        if cat:
+            self._check_self_update(cat)
+
+    def _check_self_update(self, cat):
+        if core.newer(cat.installer_latest, core.VERSION) and not getattr(self, "_upd_pushed", False):
             self._upd_pushed = True
             url = (cat.installer_download.get("site") or cat.installer_download.get("github", ""))
             self._update = (cat.installer_latest, selfupdate.asset_for(cat))

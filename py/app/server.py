@@ -109,6 +109,21 @@ class ServerApi(webui.Api):
     def self_update(self):
         return None
 
+    def _check_self_update(self, cat):
+        """NAS 版跟电脑版不是同时发的，看它自己的 latest.json；升级要从电脑版点「装到 NAS」，网页里没有能下载的东西"""
+        if getattr(self, "_upd_pushed", False):
+            return
+        try:
+            ver = json.loads(core.http_get(f"{core.R2_BASE}/oneduo/nas/latest.json", timeout=15))["version"]
+        except Exception as e:  # noqa: BLE001
+            log.warning("nas update check failed: %s", e)
+            return
+        if core.newer(ver, core.VERSION):
+            self._upd_pushed = True
+            self.push("self_update", {"version": ver, "current": core.VERSION, "auto": False, "nas": True, "url": "",
+                                      "notes": "群晖：在电脑上打开一键签 →「我的手机」→「装到 NAS」→ 选这台 NAS，点「升级 / 重装」。"
+                                               "手机、Apple ID 和安装记录都会保留。\n其他 NAS：下载新镜像导入后，把 compose 里的版本号改成新的再重建。"})
+
     def server_info(self):
         return {"server": True, "version": core.VERSION, "password": bool(PASSWORD),
                 "paired": sorted(p.stem for p in lockdown_dir().glob("*.plist") if p.stem != "SystemConfiguration")}
@@ -139,6 +154,10 @@ def import_bundle(raw: bytes) -> dict:
     got = {"devices": 0, "apple_id": False, "installs": 0, "sources": 0, "certs": 0}
     roots = {"lockdown/": lockdown_dir(), "plume/": plume_dir(), "app/": core.data_dir()}
     from . import autopilot, certs, sources
+    names = set(z.namelist())
+    if "plume/accounts.json" in names and "plume/anisette.json" not in names:
+        # 换成了旧版登录的账号：上次搬来的服务器记录对不上它，留着会一直 -29004
+        (plume_dir() / "anisette.json").unlink(missing_ok=True)
     for info in z.infolist():
         if info.is_dir():
             continue

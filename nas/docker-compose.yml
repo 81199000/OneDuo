@@ -2,7 +2,7 @@
 # 装好后浏览器打开 http://NAS地址:8686
 services:
   oneduo:
-    image: oneduo-nas:0.2.4   # 先导入镜像：dl.oneduo.app/oneduo/nas/v0.2.4/oneduo-nas-0.2.4-<amd64|arm64>.tar.gz
+    image: oneduo-nas:<版本>   # 版本看 dl.oneduo.app/oneduo/nas/latest.json；先导入镜像：dl.oneduo.app/oneduo/nas/v<版本>/oneduo-nas-<版本>-<amd64|arm64>.tar.gz
     container_name: oneduo
     network_mode: host          # 必须：要在家里 Wi‑Fi 里找手机（mDNS 广播）
     restart: unless-stopped
