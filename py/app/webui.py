@@ -390,9 +390,10 @@ class Api:
 
     # MARK: 安装流程
 
-    def _ask_login(self):
+    def _ask_login(self, why: str = ""):
+        """why：为什么又要登录（登录失效时显示在登录框里），第一次登录为空"""
         self._login_ready.clear()
-        self.push("need_login")
+        self.push("need_login", {"why": why})
         self._login_ready.wait()
         return self._login
 
@@ -436,13 +437,15 @@ class Api:
             else:
                 accts = core.saved_accounts()
             if not cert:
+                why = ""
                 if accts:
                     self.push("log", f"使用已保存的 Apple ID：{accts[0]}，检查登录是否有效…")
                     if not core.session_ok():
-                        self.push("log", "登录已过期，需要重新输入密码")
+                        why = f"{accts[0]} 的登录已失效，需要重新登录一次。请用同一个 Apple ID，登录后会接着安装。"
+                        self.push("log", "登录已失效，需要重新登录一次")
                         accts = []
                 if not accts:
-                    creds = self._ask_login()
+                    creds = self._ask_login(why)
                     if not creds:
                         raise core.SignError("已取消登录")
                     self.push("log", "正在登录 Apple ID…（只发给苹果，本软件不保存密码）")
