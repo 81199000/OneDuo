@@ -164,25 +164,65 @@ impl CertificateIdentity {
         Ok(identity)
     }
 
-    fn parse_p12(data: &[u8], password: &str) -> Result<p12_keystore::KeyStore, Error> {
-        p12_keystore::KeyStore::from_pkcs12(data, password)
-            .map_err(|e| Error::Certificate(format!("P12_BAD_PASSWORD_OR_FORMAT: {e}")))
+    /// 把 p12 解析失败按原因分开，界面才能说清楚是「密码不对」还是「格式不支持」
+    fn p12_error_tag(e: &p12_keystore::error::Error) -> &'static str {
+        use p12_keystore::error::Error as E;
+        match e {
+            E::MacError(_) | E::UnpadError => "P12_BAD_PASSWORD",
+            E::Pkcs5Error(m) => {
+                let m = m.to_lowercase();
+                if m.contains("unsupported") || m.contains("unknown") || m.contains("oid") {
+                    "P12_UNSUPPORTED_FORMAT"
+                } else {
+                    "P12_BAD_PASSWORD"
+                }
+            }
+            E::UnsupportedEncryptionScheme
+            | E::UnsupportedMacAlgorithm
+            | E::UnsupportedContentType
+            | E::UnsupportedCertificateType
+            | E::InvalidVersion
+            | E::InvalidParameters => "P12_UNSUPPORTED_FORMAT",
+            _ => "P12_BAD_FORMAT",
+        }
+    }
+
+    fn parse_p12(data: &[u8], password: &str) -> Result<p12_keystore::KeyStore, (&'static str, Error)> {
+        p12_keystore::KeyStore::from_pkcs12(data, password).map_err(|e| {
+            let tag = Self::p12_error_tag(&e);
+            (tag, Error::Certificate(format!("{tag}: {e}")))
+        })
     }
 
     /// 一键签证书模式：导入别人给的 .p12（全能签那种「证书 + 密码」）。
     /// 支持新旧两种加密（p12-keystore 默认带 pbes1，3DES/RC2 的老 p12 也能读）。
     pub fn new_with_p12(data: &[u8], password: &str) -> Result<Self, Error> {
-        let pw = password.trim();
-        let ks = match Self::parse_p12(data, pw) {
-            Ok(ks) => ks,
-            Err(e) if !pw.is_empty() => {
-                // 部分签发工具导出时实际未设密码，用户填的只是备注；空密码再试一次
-                match Self::parse_p12(data, "") {
-                    Ok(ks) => ks,
-                    Err(_) => return Err(e),
+        // 依次试：去掉首尾空格的密码、原样密码（密码本身带空格）、空密码（部分签发工具实际没设密码）
+        let mut candidates: Vec<&str> = vec![password.trim()];
+        if password != password.trim() {
+            candidates.push(password);
+        }
+        if !password.trim().is_empty() {
+            candidates.push("");
+        }
+        let mut first_err: Option<Error> = None;
+        let mut found = None;
+        for pw in candidates {
+            match Self::parse_p12(data, pw) {
+                Ok(ks) => {
+                    found = Some(ks);
+                    break;
                 }
+                // 只有密码不对才值得换个密码再试；格式不支持换密码也一样
+                Err(("P12_BAD_PASSWORD", e)) => {
+                    first_err.get_or_insert(e);
+                }
+                Err((_, e)) => return Err(e),
             }
-            Err(e) => return Err(e),
+        }
+        let ks = match found {
+            Some(ks) => ks,
+            None => return Err(first_err.unwrap_or_else(|| Error::Certificate("P12_BAD_PASSWORD".into()))),
         };
         let (_, chain) = ks
             .private_key_chain()

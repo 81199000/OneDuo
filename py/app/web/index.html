@@ -275,6 +275,7 @@
 
 <div class="mask" id="loginMask"><div class="dialog">
   <h3>登录 Apple ID</h3>
+  <p id="loginWhy" style="display:none"></p>
   <div class="safe">
     <div class="safe-h">🔒 账号密码只发给苹果官方，不经过我们，也不保存密码。</div>
     <div class="safe-note">建议用 Apple ID 小号：免费签名会在账号里生成证书，用小号不影响主号。</div>
@@ -335,7 +336,7 @@ window.onEvent = (ev, d) => {
   else if (ev === "progress" && d.step === "nas") { const b = $("nasBar"); b.style.display = "block"; b.firstChild.style.width = (d.value*100).toFixed(0)+"%"; }
   else if (ev === "progress") { const b = document.querySelector(".bar"); if (b) { b.style.display = "block"; b.firstChild.style.width = (d.value*100).toFixed(0)+"%"; } }
   else if (ev === "log") msg(d);
-  else if (ev === "need_login") { $("loginMask").classList.add("show"); setTimeout(() => $("user").focus(), 50); }
+  else if (ev === "need_login") { const why = (d && d.why) || ""; $("loginWhy").textContent = why; $("loginWhy").style.display = why ? "" : "none"; $("loginMask").classList.add("show"); setTimeout(() => $("user").focus(), 50); }
   else if (ev === "need_2fa") { openCode(d); }
   else if (ev === "done") finish(true);
   else if (ev === "error") finish(false, d);
@@ -880,7 +881,8 @@ function openUpdate(d) {
   $("updNotes").textContent = d.notes || ""; $("updNotes").className = "updnotes";
   $("updBar").style.display = "none"; $("updMsg").textContent = ""; $("updMsg").className = "dim";
   $("updGo").disabled = false; $("updLater").disabled = false; $("updGo").style.display = ""; $("updMsg").style.display = "";
-  $("updGo").textContent = d.auto ? "立即更新" : "去下载";
+  $("updGo").textContent = d.auto ? "立即更新" : d.nas ? "知道了" : "去下载";
+  $("updLater").style.display = d.nas ? "none" : "";
   $("updLater").textContent = "以后再说"; $("updLater").onclick = closeUpdate;
   // 每次打开一键签都弹；「以后再说」只在这次运行里不再弹（标题栏的提示点了还能打开）
   if (!openUpdate.manual && closeUpdate.skipped === d.version) return;
@@ -893,6 +895,7 @@ function closeUpdate() {
 }
 function doUpdate() {
   if (!UPD) return;
+  if (UPD.nas) { closeUpdate(); return; }
   if (!UPD.auto) { api().open_url(UPD.url); closeUpdate(); return; }
   $("updGo").disabled = true; $("updLater").disabled = true; $("updGo").textContent = "更新中…";
   $("updBar").style.display = "block"; $("updBar").firstChild.style.width = "0%";
