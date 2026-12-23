@@ -5323,8 +5323,6 @@ dependencies = [
 [[package]]
 name = "p12-keystore"
 version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ffb9bf5222606eb712d3bb30e01bc9420545b00859970897e70c682353a034f2"
 dependencies = [
  "base64 0.22.1",
  "cbc 0.1.2",

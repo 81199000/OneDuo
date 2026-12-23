@@ -77,3 +77,4 @@ serde_json = { version = "1" }
 
 [patch.crates-io]
 apple-codesign = { path = "3rdparty/apple-codesign-0.29.0" }
+p12-keystore = { path = "3rdparty/p12-keystore-0.2.1" }
