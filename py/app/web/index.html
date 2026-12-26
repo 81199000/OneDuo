@@ -825,7 +825,7 @@ function setStep(k, state, note) {
   if (note !== undefined) li.querySelector(".note").textContent = note || "";
   if (state !== "run") { const b = document.querySelector(".bar"); if (b) b.style.display = "none"; }
 }
-function msg(t, cls) { const m = $("msg"); if (m) { m.textContent = t; m.className = "msg " + (cls || ""); } }
+function msg(t, cls) { const m = $("msg"); if (m) { m.textContent = t; m.className = "msg " + (cls || ""); if (cls === "err") m.scrollIntoView({ block: "nearest" }); } }
 
 function go() {
   if (!S.dev) { setStep("device", "err", "没找到手机"); msg(S.devIssue ? S.devIssue.help : NOPHONE_HELP(), "err"); return; }
