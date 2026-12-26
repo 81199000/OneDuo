@@ -861,24 +861,14 @@ class PlumeRunner:
 
 
 def saved_accounts() -> list[str]:
-    """已登录过的 Apple ID（plumesign 存的是登录令牌，不存密码），当前选中的排第一"""
-    exe = plumesign_path()
-    if not exe:
-        return []
+    """已登录过的 Apple ID（邮箱或手机号；plumesign 存的是登录令牌，不存密码），当前选中的排第一。
+    直接读账号文件：从命令行输出里按邮箱格式挑，会漏掉用手机号登录的账号"""
     try:
-        r = subprocess.run([str(exe), "account", "list"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
-                           env=plume_env(RUST_LOG="info", NO_COLOR="1"),
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    except Exception:  # noqa: BLE001
+        d = json.loads((plume_dir() / "accounts.json").read_text("utf-8"))
+        accts, selected = list(d.get("accounts") or {}), d.get("selected_account")
+    except (OSError, ValueError, AttributeError, TypeError):
         return []
-    # 日志打在 stderr，两路都看
-    out = (r.stdout or "") + "\n" + (r.stderr or "")
-    accts = []
-    for line in out.splitlines():
-        m = re.search(r"([\w.+-]+@[\w-]+\.[\w.]+)", line)
-        if m and m.group(1) not in accts:
-            (accts.insert(0, m.group(1)) if "(selected)" in line else accts.append(m.group(1)))
-    return accts
+    return sorted(accts, key=lambda a: a != selected)
 
 
 def session_ok() -> bool:

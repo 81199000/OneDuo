@@ -108,29 +108,57 @@ fn element(b: &[u8], out: &mut Vec<u8>, depth: usize) -> Option<usize> {
     Some(end)
 }
 
+/// 拆出一个定长元素的各个子元素（含各自的头）
+fn children(b: &[u8]) -> Option<Vec<Vec<u8>>> {
+    let h = header(b)?;
+    let mut v = Vec::new();
+    let mut c = b.get(h.header_len..h.header_len.checked_add(h.len?)?)?;
+    while !c.is_empty() {
+        let k = header(c)?;
+        let n = k.header_len.checked_add(k.len?)?;
+        v.push(c.get(..n)?.to_vec());
+        c = &c[n..];
+    }
+    Some(v)
+}
+
+/// PBES2 参数里 PBKDF2 的 prf 可以只写算法、省略 NULL，pkcs5 库只认带 NULL 的，这里补上。
+/// 不是这种情况返回 None，按原样解析
+pub fn fill_prf_null(b: &[u8]) -> Option<Vec<u8>> {
+    let seq = |v: &[Vec<u8>]| {
+        let mut out = Vec::new();
+        push(&mut out, &[0x30], &v.concat());
+        out
+    };
+    // SEQ { SEQ { pbkdf2, SEQ { salt, 次数, [密钥长度], prf SEQ { oid } } }, 加密算法 }
+    let mut top = children(b)?;
+    let mut kdf = children(top.first()?)?;
+    let mut params = children(kdf.get(1)?)?;
+    if params.len() < 3 || params.last()?[0] != 0x30 {
+        return None;
+    }
+    let mut prf = children(params.last()?)?;
+    if prf.len() != 1 || prf[0][0] != 0x06 {
+        return None;
+    }
+    prf.push(vec![0x05, 0x00]);
+    *params.last_mut()? = seq(&prf);
+    kdf[1] = seq(&params);
+    top[0] = seq(&kdf);
+    Some(seq(&top))
+}
+
 /// EncryptedContentInfo 里的 [0] IMPLICIT OCTET STRING：分段时是 A0{04,04,…}，要并成一段 80
 pub fn join_encrypted_content(b: &[u8]) -> Option<Vec<u8>> {
     // EncryptedData ::= SEQ { version, SEQ { oid, alg, [0] } , ... }
-    let split = |b: &[u8]| -> Option<Vec<Vec<u8>>> {
-        let h = header(b)?;
-        let mut v = Vec::new();
-        let mut c = b.get(h.header_len..h.header_len.checked_add(h.len?)?)?;
-        while !c.is_empty() {
-            let k = header(c)?;
-            let n = k.header_len.checked_add(k.len?)?;
-            v.push(c.get(..n)?.to_vec());
-            c = &c[n..];
-        }
-        Some(v)
-    };
-    let mut outer = split(b)?;
-    let mut info = split(outer.get(1)?)?;
+    let mut outer = children(b)?;
+    let mut info = children(outer.get(1)?)?;
     let last = info.last()?.clone();
     if last[0] != 0xa0 {
         return None;
     }
     let mut data = Vec::new();
-    for k in split(&last)? {
+    for k in children(&last)? {
         if k[0] != 0x04 {
             return None;
         }

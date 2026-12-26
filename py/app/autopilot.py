@@ -8,7 +8,7 @@
 
 记录存在数据目录 installs.json：
   {"<udid>|<app_id>": {"udid", "device", "app_id", "name", "version", "signed_at", "expires_at",
-                       "auto": true, "last_error", "last_try"}}
+                       "auto": true, "last_error", "last_try", "renew_now"}}
 """
 from __future__ import annotations
 
@@ -76,6 +76,23 @@ def set_auto(key: str, on: bool) -> None:
         if key in d:
             d[key]["auto"] = bool(on)
             _save(d)
+
+
+def request_renew() -> int:
+    """「立即全部续签」：打上标记，后台不管还剩几天都续一次，续成功后 record 会清掉标记；到期时间不动。
+    证书签的不标：重签也延不了期。返回标了几个"""
+    n = 0
+    with _lock:
+        d = load()
+        for r in d.values():
+            if not r.get("auto", True):
+                continue
+            r["last_error"] = ""
+            if r.get("sign_mode", certs.APPLE_ID) == certs.APPLE_ID:
+                r["renew_now"] = True
+                n += 1
+        _save(d)
+    return n
 
 
 def forget(key: str) -> None:
@@ -165,7 +182,7 @@ class Autopilot:
                      and core.newer(a.latest_version, rec.get("version", "0")))
             if newer:
                 jobs.append((key, rec, "update", a.latest_version))
-            elif days_left(rec) < RENEW_BEFORE / DAY:
+            elif rec.get("renew_now") or days_left(rec) < RENEW_BEFORE / DAY:
                 jobs.append((key, rec, "renew", None))
         # 快过期的先来
         jobs.sort(key=lambda j: j[1].get("expires_at", 0))

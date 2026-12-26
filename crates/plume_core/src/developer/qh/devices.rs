@@ -29,7 +29,7 @@ impl DeveloperSession {
 
         let mut body = Dictionary::new();
         body.insert("teamId".to_string(), Value::String(team_id.clone()));
-        body.insert("name".to_string(), Value::String(device_name.clone()));
+        body.insert("name".to_string(), Value::String(crate::developer::device_display_name(device_name)));
         body.insert(
             "deviceNumber".to_string(),
             Value::String(device_udid.clone()),
