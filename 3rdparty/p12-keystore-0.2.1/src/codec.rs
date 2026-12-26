@@ -174,6 +174,7 @@ fn decrypt(alg: &AlgorithmIdentifierOwned, data: &[u8], password: &str) -> Resul
         oid::PBES2_OID => {
             let params = alg.parameters.as_ref().ok_or(Error::InvalidParameters)?.to_der()?;
 
+            let params = crate::ber::fill_prf_null(&params).unwrap_or(params);
             let params = pbes2::Parameters::from_der(&params)?;
 
             Ok(params
