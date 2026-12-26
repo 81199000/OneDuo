@@ -645,14 +645,9 @@ class Api:
         return notices.mark_read(ids)
 
     def renew_now(self):
-        """「立即全部续签」：把所有记录标记为马上到期，交给后台一轮跑完"""
-        with autopilot._lock:
-            d = autopilot.load()
-            for r in d.values():
-                if r.get("auto", True):
-                    r["expires_at"] = min(r.get("expires_at", 0), __import__("time").time())
-                    r["last_error"] = ""
-            autopilot._save(d)
+        """「立即全部续签」：标记所有记录，交给后台一轮跑完"""
+        if not autopilot.request_renew():
+            self.push("toast", "没有可以续签的 App：证书签的跟着证书到期，关了自动续签的不会续")
         self._pilot.enabled = True
         self._pilot.poke()
         self.push_installs()
