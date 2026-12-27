@@ -1,34 +1,33 @@
-<p align="center"><img src="py/packaging/icon-fullbleed-1024.png" width="128" alt="一键签"></p>
+<p align="center"><img src="py/packaging/icon-fullbleed-1024.png" width="112" alt="一键签图标"></p>
 
 <h1 align="center">一键签</h1>
 
-<p align="center">用自己的 Apple ID 免费签名，或导入证书签名，把 App 一键装到 iPhone / iPad。<br>支持添加软件源，到期前自动续签，有新版自动更新，同一个 Wi‑Fi 下不用插线。</p>
+<p align="center">用自己的 Apple ID，免费把 App 装进 iPhone 和 iPad。<br>到期前自动续签，有新版自动装上，同一个 Wi‑Fi 下不用插线。</p>
 
-<p align="center">
-  <a href="https://oneduo.app/#download"><b>官网下载（Windows / Mac）</b></a> ·
-  <a href="https://oneduo.app"><b>oneduo.app</b></a>
-</p>
+<p align="center"><a href="https://oneduo.app/#oneduo"><b>下载 Windows / Mac 版</b></a> · <a href="#使用教程"><b>使用教程</b></a> · <a href="#常见问题"><b>常见问题</b></a></p>
 
-> ⭐ **点个 Star，再关注 [@81199000](https://github.com/81199000)，避免走失。** 官网 **[oneduo.app](https://oneduo.app)** 是长期固定入口，以后仓库再搬家也能从官网找到。
-
-## 同系列项目
-
-- **[DouDuo](https://github.com/81199000/DouDuo)**：第三方抖音客户端，原生 SwiftUI，适配折叠屏内屏 / iPad，推荐、评论、私信、直播都能用。
-- **[GuoDuo](https://github.com/81199000/GuoDuo)**：红果短剧第三方客户端，原生播放，适配折叠屏 / iPad，和 GuoDuo TV 联动。
-- **[GuoDuo 安卓版](https://github.com/81199000/GuoDuo-Android)**：GuoDuo 的安卓手机版，一个安装包适配直板机 / 折叠屏 / 平板，能投到 GuoDuo TV 接着看。
-- **[GuoDuo TV](https://github.com/81199000/GuoDuo-TV)**：GuoDuo 的安卓电视 / 投影仪版：遥控器刷剧，手机扫码当遥控器，和手机版互相接着看。
-- **[一键签 OneDuo](https://github.com/81199000/OneDuo)**（本项目）：Windows / Mac 装机工具，用自己的 Apple ID 免费把上面这些 App 签名装到手机，到期自动续签、有新版自动更新。
-- 官网 **[oneduo.app](https://oneduo.app)**：所有项目的统一下载入口。
+<p align="center"><a href="https://github.com/81199000/OneDuo/releases"><img src="https://img.shields.io/github/v/release/81199000/OneDuo?label=%E7%89%88%E6%9C%AC" alt="最新版本"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-blue" alt="许可 MIT"></a></p>
 
 ![一键签主界面](docs/tutorial/01-home.png)
 
----
+## 三步装好
+
+1. 电脑上[下载一键签](https://oneduo.app/#oneduo)，数据线连手机，点「信任」
+2. 选 App，点「一键安装」，登录 Apple ID
+3. 手机「设置 → 通用 → VPN 与设备管理」里点信任
+
+## 能做什么
+
+- **装 App**：抖多、果多、音多点一下就装；也能加软件源，或把自己的 IPA 拖进窗口
+- **自动续签**：免费签名只有 7 天，到期前 2 天自动续上，App 里的数据不丢
+- **证书签名**：导入 .p12 证书，没有 7 天和 3 个 App 的限制
+- **装到 NAS**：交给群晖续签，电脑可以关机
 
 ## 使用教程
 
 ### 1. 下载安装
 
-到官网 **[oneduo.app](https://oneduo.app/#download)** 下载对应系统的安装包（下载慢可以用 [Gitee 备用下载](https://gitee.com/remon8/oneduo/releases)）。
+到官网 **[oneduo.app](https://oneduo.app/#download)** 下载对应系统的安装包（也可以用 [GitHub 备用下载](https://github.com/81199000/OneDuo/releases)）。
 
 **Windows 10 / 11（64 位）**：
 
@@ -91,7 +90,10 @@
 
 ![安装完成](docs/tutorial/06-done.png)
 
-### 8. 自动续签、自动更新
+### 更多用法
+
+<details>
+<summary><b>自动续签、自动更新</b></summary>
 
 免费 Apple ID 签的 App 只能用 **7 天**。一键签会记住你装过什么，在「我的手机」里显示每个 App 还剩几天。
 
@@ -102,15 +104,19 @@
 - **不用插线**：用数据线装过一次后，一键签会自动打开手机的「通过 Wi‑Fi 连接」。之后手机和电脑在同一个 Wi‑Fi 下就能续签。
 - **开机自动启动**（安装时默认勾选）：电脑开着它就在后台挂着，续签不会漏。
 
-### 9. 装自己的 IPA
+</details>
+
+<details>
+<summary><b>装自己的 IPA</b></summary>
 
 不在列表里的 App，可以点左下角 **＋ 添加自己的 IPA**，或者直接把 `.ipa` 文件拖进窗口，然后同样点一键安装。
 
 ![拖入 IPA](docs/tutorial/08-drop-ipa.png)
 
----
+</details>
 
-### 10. 添加软件源
+<details>
+<summary><b>添加软件源</b></summary>
 
 和全能签的「软件源」用法一样。打开 **软件源与证书**，把源地址粘进去点 **添加**，源里的 App 就会出现在「装 App」列表里（按源分组，可以搜索），点一键安装自动下载、签名、装上。
 
@@ -123,7 +129,10 @@
 - 装过的 App 有新版本，会和官方 App 一样在后台自动更新。
 - 需要解锁码的 App、网盘链接的 App 会显示「不支持」，不能直接装。
 
-### 11. 用证书签名（全能签模式）
+</details>
+
+<details>
+<summary><b>用证书签名（全能签模式）</b></summary>
 
 有证书的话（证书提供方给的 **.p12 证书 + 密码 + .mobileprovision 描述文件**），可以不用 Apple ID：
 
@@ -145,7 +154,10 @@
 - 描述文件绑定的是 **通配符（*）** 才能保持 App 原包名；只绑定了某一个 App 的，装任何 App 都会像全能签一样改用那个包名，**后装的会覆盖手机上同包名的 App**。
 - 证书被苹果吊销（掉签）后 App 会打不开，这是证书本身的问题，换一张证书重装即可。证书和密码只保存在你自己的电脑上。
 
-### 12. 装到 NAS（电脑关机也能自动续签）
+</details>
+
+<details>
+<summary><b>装到 NAS（电脑关机也能自动续签）</b></summary>
 
 家里有 NAS 的话，可以把一键签装到 NAS 上。NAS 24 小时开着，手机回家连上 Wi‑Fi 就自动续签、自动更新，电脑可以关机。
 
@@ -178,6 +190,8 @@
 > - 到 **抖音搜「一键签」** 给我们留言反馈：NAS 品牌型号、系统版本、卡在哪一步、报错截图。
 > - 也可以让 AI 编程助手（Claude Code、Codex、Cursor 等）读本仓库的 [`nas/README.md`](nas/README.md) 和 [`py/app/nasinstall.py`](py/app/nasinstall.py)，按你的 NAS 改好后自己编译安装。改通了欢迎提 PR，让更多人能用。
 
+</details>
+
 ## 常见问题
 
 **App 打开就闪退**
@@ -203,8 +217,6 @@
 **遇到别的问题**
 在一键签顶部的「问题反馈」里写下来，可以附截图、录屏和运行日志。只有点「提交」时才会发送：你写的内容、选的文件、电脑型号和系统版本；勾选运行日志时会附上最近约 1MB 的日志，其中的 Apple ID、手机名称、UDID 先在电脑上换成代号，不含密码。内容只有开发者能看到，处理进度在同一页的「我的反馈」里。
 
----
-
 ## 自己编译
 
 需要 Rust 和 Python 3.12+。
@@ -220,6 +232,21 @@ powershell -ExecutionPolicy Bypass -File py\packaging\build_win.ps1
 ```
 
 应用列表在 [`catalog/apps.json`](catalog/apps.json)，加一个 App 只要往里加一条，不用改程序。
+
+## 同系列项目
+
+| 项目 | 说明 | 平台 |
+| --- | --- | --- |
+| **一键签**（本项目） | 把 App 免费装到 iPhone / iPad，到期自动续签 | Windows / Mac |
+| [抖多](https://github.com/81199000/DouDuo) | 第三方抖音客户端 | iPhone / iPad |
+| [抖多 TV](https://github.com/81199000/DouDuo-TV) | 用遥控器刷抖音 | 安卓电视 / 盒子 |
+| [果多](https://github.com/81199000/GuoDuo) | 红果短剧第三方客户端 | iPhone / iPad |
+| [果多安卓版](https://github.com/81199000/GuoDuo-Android) | 红果短剧第三方客户端 | 安卓手机 / 折叠屏 / 平板 |
+| [果多 TV](https://github.com/81199000/GuoDuo-TV) | 用遥控器看红果短剧 | 安卓电视 / 盒子 / 投影仪 |
+| [音多](https://github.com/81199000/YinDuo) | 多平台音乐聚合播放器 | iPhone / Mac |
+| [音多安卓版](https://github.com/81199000/YinDuo-Android) | 多平台音乐聚合播放器，目前需要自己构建 | 安卓手机 / 折叠屏 |
+
+所有安装包都在官网 **[oneduo.app](https://oneduo.app)**，这是长期固定入口。觉得好用，欢迎点个 Star。
 
 ## 致谢
 
