@@ -128,7 +128,7 @@ async fn download_library() -> Result<Vec<u8>, AnisetteError> {
     Err(fail("LOCAL_ADI_DOWNLOAD", last))
 }
 
-/// 随安装包带的那份，和 oneduo-adi 放在一起。压缩存放：打包签名会改写包里的 Mach-O，直接放哈希就变了
+/// 随 Windows 安装包带的那份，和 oneduo-adi 放在一起（Mac 包过不了公证，不带）
 fn bundled_library(path: &Path) -> Option<Vec<u8>> {
     let mut library = Vec::new();
     flate2::read::GzDecoder::new(std::fs::File::open(path).ok()?).take(16 << 20).read_to_end(&mut library).ok()?;
@@ -144,7 +144,7 @@ async fn ensure_library(root: &Path) -> Result<PathBuf, AnisetteError> {
     let library = match bundled_library(&helper_path()?.with_file_name("CoreADI.gz")) {
         Some(library) => library,
         None => {
-            log::info!("随包的登录组件不能用，正在从苹果官网下载（约 3.5MB）…");
+            log::info!("正在从苹果官网下载登录组件（约 3.5MB，只需一次）…");
             download_library().await?
         }
     };

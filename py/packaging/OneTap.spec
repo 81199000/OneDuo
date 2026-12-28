@@ -19,7 +19,6 @@ if sys.platform == "darwin" and TARGET_ARCH == "universal2":
 adi = REPO / "target" / ("universal/oneduo-adi" if sys.platform == "darwin" else "release/oneduo-adi.exe")
 
 datas = [
-    (str(REPO / "helpers" / "oneduo-adi" / "vendor" / "CoreADI.gz"), "bin"),   # packaging/fetch_coreadi.py 取的，不入库
     (str(ROOT / "app" / "web"), "app/web"),
     (str(REPO / "catalog" / "apps.json"), "catalog"),
     (str(REPO / "catalog" / "icons"), "catalog/icons"),
@@ -28,6 +27,10 @@ datas = [
     (str(REPO / "helpers" / "oneduo-adi" / "adi-core" / "LICENSE"), "licenses/adi-core"),
 ]
 binaries = [(str(plume), "bin"), (str(adi), "bin")]
+# 苹果的 CoreADI（packaging/fetch_coreadi.py 取的，不入库）只放进 Windows 包：
+# 苹果公证会解开压缩包检查，它的旧签名过不了；Mac 版由 plumesign 首次登录时从苹果官网下载
+if sys.platform == "win32":
+    datas.append((str(REPO / "helpers" / "oneduo-adi" / "vendor" / "CoreADI.gz"), "bin"))
 
 a = Analysis(
     [str(ROOT / "main.py")],
