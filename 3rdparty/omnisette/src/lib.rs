@@ -16,6 +16,8 @@ pub mod anisette_headers_provider;
 pub mod store_services_core;
 
 #[cfg(feature = "remote-anisette-v3")]
+pub mod local_mac;
+#[cfg(feature = "remote-anisette-v3")]
 pub mod remote_anisette_v3;
 
 #[allow(dead_code)]
@@ -143,6 +145,14 @@ impl AnisetteHeaders {
     pub fn get_anisette_headers_provider(
         configuration: AnisetteConfiguration,
     ) -> Result<AnisetteHeadersProviderRes, AnisetteError> {
+        // 本机生成身份：出错就直接报错，不悄悄改用公共服务器
+        #[cfg(feature = "remote-anisette-v3")]
+        if configuration.anisette_url_v3 == local_mac::LOCAL {
+            return Ok(AnisetteHeadersProviderRes::local(Box::new(
+                local_mac::LocalMacProvider::new(configuration.configuration_path),
+            )));
+        }
+
         // TODO: handle Err because it will just go to remote anisette and not tell the user anything
         if let Ok(ssc_anisette_headers_provider) =
             AnisetteHeaders::get_ssc_anisette_headers_provider(configuration.clone())

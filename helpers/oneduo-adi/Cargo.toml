@@ -1,0 +1,21 @@
+[package]
+name = "oneduo-adi"
+version = "0.1.0"
+edition = "2021"
+description = "一键签的本机设备身份组件（独立程序，标准输入输出通信）"
+license = "GPL-2.0-only"
+
+# 独立于主仓库的 workspace：这个程序链接了 GPL-2.0 的 Unicorn，不和主程序编在一起
+[workspace]
+
+[dependencies]
+adi-core = { path = "adi-core" }
+base64 = "0.22"
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = "symbols"

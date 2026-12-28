@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- oneduo-adi 里的 Unicorn 边翻译边执行，强化运行时下没有这项权限会直接退出 -->
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+	<!-- Intel 版不走 MAP_JIT，要的是这一项 -->
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+</dict>
+</plist>

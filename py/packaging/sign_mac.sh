@@ -33,6 +33,7 @@ n=0
 while IFS= read -r -d '' f; do
   if file -b "$f" | grep -q "Mach-O"; then
     if [[ $f == */Contents/MacOS/OneTap ]]; then continue; fi
+    if [[ $f == */oneduo-adi ]]; then sign --entitlements packaging/adi-entitlements.plist "$f"; n=$((n + 1)); continue; fi
     # plumesign 是子进程可执行文件，同样要 hardened runtime
     sign "$f" >/dev/null 2>&1 || sign "$f"
     n=$((n + 1))

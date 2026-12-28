@@ -12,6 +12,7 @@ source "$(dirname "$0")/packaging/rust_remap.sh"
 mkdir -p ../target/universal
 lipo -create ../target/release/plumesign ../target/x86_64-apple-darwin/release/plumesign -output ../target/universal/plumesign
 [[ "$(lipo -archs ../target/universal/plumesign)" == *x86_64*arm64* || "$(lipo -archs ../target/universal/plumesign)" == *arm64*x86_64* ]] || { echo "❌ plumesign 不是通用架构"; exit 1; }
+./packaging/build_adi.sh mac
 UPY=/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13
 [ -x $UPY ] || { echo "❌ 缺 python.org 的 Python 3.13（universal2），去 python.org 下载 macOS 安装包"; exit 1; }
 [ -d .venv-universal ] || $UPY -m venv .venv-universal

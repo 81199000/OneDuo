@@ -134,6 +134,14 @@ async fn read_server_json<T: serde::de::DeserializeOwned>(
     })
 }
 
+/// 界面层指定换一份全新身份（ONEDUO_ANISETTE_RESET=1）。一个进程里只换一次：
+/// 设备数据每分钟会刷新，每次都换的话，用户输验证码慢一点，登录中途身份就变了
+pub(crate) fn take_reset() -> bool {
+    static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    std::env::var("ONEDUO_ANISETTE_RESET").is_ok_and(|v| v == "1")
+        && !DONE.swap(true, std::sync::atomic::Ordering::SeqCst)
+}
+
 #[derive(Serialize, Deserialize)]
 pub struct AnisetteState {
     #[serde(
@@ -254,7 +262,7 @@ fn make_reqwest() -> Result<Client, AnisetteError> {
 }
 
 /// 连不上、连接中断或对方回 5xx 时隔一会儿再试，最多 3 次。只用在重发没有副作用的请求上
-async fn send_retry(builder: RequestBuilder) -> Result<reqwest::Response, reqwest::Error> {
+pub(crate) async fn send_retry(builder: RequestBuilder) -> Result<reqwest::Response, reqwest::Error> {
     const TRIES: u64 = 3;
     for n in 1..TRIES {
         let Some(b) = builder.try_clone() else { break };
@@ -627,8 +635,8 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
         } else {
             state_file_name(&self.client_url, &client.client_info.client_info)
         });
-        let reset = std::env::var("ONEDUO_ANISETTE_RESET").is_ok_and(|v| v == "1");
         if self.state.is_none() {
+            let reset = take_reset();
             self.state = Some(match plist::from_file(&config_path) {
                 Ok(state) if !reset => state,
                 _ => AnisetteState::new(),

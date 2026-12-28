@@ -522,7 +522,7 @@ async function doMove() {
 }
 function nasDone(r) {
   $("moveMask").classList.remove("show"); $("nasPw").value = ""; $("nasOtp").value = "";
-  toast(`装好了！${r.devices} 台手机${r.apple_id ? "、Apple ID" : ""}、${r.installs} 个 App 已搬到 NAS。以后打开 ${r.url} 管理，电脑可以关机了`);
+  toast(`装好了！${r.devices} 台手机${r.apple_id ? "、Apple ID" : ""}、${r.installs} 个 App 已搬到 NAS。${r.relogin ? "Apple ID 要在 NAS 页面上重新登录一次，登录后" : "以后打开 " + r.url + " 管理，"}电脑可以关机了`);
   api().open_url(r.url);
 }
 

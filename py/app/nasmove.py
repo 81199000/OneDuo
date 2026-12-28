@@ -89,7 +89,7 @@ def _plume_dir() -> Path:
 
 def build_bundle() -> tuple[bytes, dict]:
     buf = io.BytesIO()
-    summary = {"devices": [], "apple_id": False, "installs": 0}
+    summary = {"devices": [], "apple_id": False, "relogin": False, "installs": 0}
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for u in _udids():
             rec = pair_record(u)
@@ -97,8 +97,11 @@ def build_bundle() -> tuple[bytes, dict]:
                 z.writestr(f"lockdown/{u}.plist", rec)
                 summary["devices"].append(u)
         pd = _plume_dir()
-        renew = (pd / "anisette.json").is_file() and any(pd.glob("state-*.plist"))
-        for name in ("accounts.json", "anisette.json", *sorted(p.name for p in pd.glob("state*.plist"))):
+        # 本机生成的设备身份只能在这台电脑上用，登录令牌又和它绑在一起：搬过去也用不了，要在 NAS 上重新登录
+        local = core._session_anisette().get("ONEDUO_ANISETTE_URL") == core.LOCAL_ANISETTE
+        summary["relogin"] = local and bool(core.saved_accounts())
+        renew = not local and (pd / "anisette.json").is_file() and any(pd.glob("state-*.plist"))
+        for name in () if local else ("accounts.json", "anisette.json", *sorted(p.name for p in pd.glob("state*.plist"))):
             if renew and name == "state.plist":
                 continue
             if (pd / name).is_file():
@@ -163,4 +166,4 @@ def move(addr: str, password: str = "") -> dict:
         raise core.SignError(f"NAS 返回错误 {e.code}")
     log.info("moved to %s: %s -> %s", base, summary, res)
     return {"ok": True, "url": base, "devices": len(summary["devices"]), "apple_id": summary["apple_id"],
-            "installs": summary["installs"]}
+            "relogin": summary["relogin"], "installs": summary["installs"]}

@@ -442,7 +442,7 @@ class Api:
                     self.push("log", f"使用已保存的 Apple ID：{accts[0]}，检查登录是否有效…")
                     state = core.session_state()
                     if state == "offline":
-                        raise core.SignError(core.SESSION_OFFLINE + "。检查网络后再点一次安装；一直这样就点窗口底部的「退出」，再重新登录")
+                        raise core.SignError(core.SESSION_WHY[0] + "。检查网络后再点一次安装；一直这样就点窗口底部的「退出」，再重新登录")
                     if state != "ok":
                         why = f"{accts[0]} 的登录已失效，需要重新登录一次。请用同一个 Apple ID，登录后会接着安装。"
                         self.push("log", "登录已失效，需要重新登录一次")
