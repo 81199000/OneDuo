@@ -8,7 +8,7 @@ from unittest import mock
 
 from app import core, nasmove
 
-SIDE, JK = core.ANISETTE_SERVERS
+FIRST, SECOND = core.ANISETTE_SERVERS
 
 
 class LoginRetryTests(unittest.TestCase):
@@ -50,35 +50,35 @@ class LoginRetryTests(unittest.TestCase):
         return calls, err, json.loads(f.read_text())["url"] if f.exists() else None
 
     def test_success(self):
-        self.assertEqual(self.login(["ok"]), ([(SIDE, False)], None, SIDE))
+        self.assertEqual(self.login(["ok"]), ([(FIRST, False)], None, FIRST))
 
     def test_mismatch_uses_new_identity_on_same_server(self):
-        self.assertEqual(self.login(["mismatch", "ok"]), ([(SIDE, False), (SIDE, True)], None, SIDE))
+        self.assertEqual(self.login(["mismatch", "ok"]), ([(FIRST, False), (FIRST, True)], None, FIRST))
 
     def test_server_down_switches_and_is_remembered(self):
-        self.assertEqual(self.login(["anisette", "ok"]), ([(SIDE, False), (JK, False)], None, JK))
-        self.assertEqual(core._session_anisette(), {"ONEDUO_ANISETTE_URL": JK})
+        self.assertEqual(self.login(["anisette", "ok"]), ([(FIRST, False), (SECOND, False)], None, SECOND))
+        self.assertEqual(core._session_anisette(), {"ONEDUO_ANISETTE_URL": SECOND})
 
     def test_gives_up(self):
         n = core.MAX_IDENTITIES
-        self.assertEqual(self.login(["mismatch"] * n), ([(SIDE, False)] + [(SIDE, True)] * (n - 1), "mismatch", None))
+        self.assertEqual(self.login(["mismatch"] * n), ([(FIRST, False)] + [(FIRST, True)] * (n - 1), "mismatch", None))
 
     def test_many_rejected_identities_then_ok(self):
         calls, err, url = self.login(["mismatch"] * 6 + ["ok"])
-        self.assertEqual((len(calls), err, url), (7, None, SIDE))
+        self.assertEqual((len(calls), err, url), (7, None, FIRST))
 
     def test_server_dies_while_changing_identity(self):
         # 换到另一台后仍然用全新身份，不捡回那台上可能已被拒的旧身份
-        self.assertEqual(self.login(["mismatch", "anisette", "ok"]), ([(SIDE, False), (SIDE, True), (JK, True)], None, JK))
+        self.assertEqual(self.login(["mismatch", "anisette", "ok"]), ([(FIRST, False), (FIRST, True), (SECOND, True)], None, SECOND))
 
     def test_both_servers_down(self):
-        self.assertEqual(self.login(["anisette"] * 2), ([(SIDE, False), (JK, False)], "anisette", None))
+        self.assertEqual(self.login(["anisette"] * 2), ([(FIRST, False), (SECOND, False)], "anisette", None))
 
     def test_wrong_password_not_retried(self):
-        self.assertEqual(self.login(["other"]), ([(SIDE, False)], "other", None))
+        self.assertEqual(self.login(["other"]), ([(FIRST, False)], "other", None))
 
     def test_no_rerun_after_code_was_entered(self):
-        self.assertEqual(self.login(["mismatch+2fa"]), ([(SIDE, False)], "mismatch", None))
+        self.assertEqual(self.login(["mismatch+2fa"]), ([(FIRST, False)], "mismatch", None))
 
     def test_session_env(self):
         self.assertEqual(core._session_anisette(), {})

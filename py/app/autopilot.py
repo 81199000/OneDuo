@@ -231,7 +231,10 @@ class Autopilot:
             else:
                 if not core.saved_accounts():
                     raise core.SignError("还没登录 Apple ID")
-                if not core.session_ok():
+                state = core.session_state()
+                if state == "offline":
+                    raise core.SignError(core.SESSION_OFFLINE + "，半小时后会自动再试")
+                if state != "ok":
                     raise core.SignError("Apple ID 登录已失效：打开一键签，重新点一次「安装」，按提示登录后就会恢复自动续签")
             if a.local_path:
                 ipa = Path(a.local_path)

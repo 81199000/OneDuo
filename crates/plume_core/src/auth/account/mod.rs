@@ -45,6 +45,7 @@ pub(crate) async fn post_gsa(
     body: Vec<u8>,
 ) -> Result<plist::Dictionary, Error> {
     const MAX_TRIES: u32 = 10;
+    const MAX_CONNECT_TRIES: u32 = 3;
     let mut tries = 1;
     loop {
         let res = client
@@ -60,6 +61,12 @@ pub(crate) async fn post_gsa(
                 log::warn!("Apple 登录服务回 HTTP {status}（第 {tries} 次），稍后自动重试: {u}");
                 tokio::time::sleep(std::time::Duration::from_millis(1500 + 500 * tries as u64))
                     .await;
+                tries += 1;
+            }
+            // 连接没建立，请求没到苹果，重发不会重复提交
+            Err(Error::Reqwest(e)) if e.is_connect() && tries < MAX_CONNECT_TRIES => {
+                log::warn!("连不上 Apple 登录服务（第 {tries} 次），稍后自动重试: {e}");
+                tokio::time::sleep(std::time::Duration::from_millis(1000 * tries as u64)).await;
                 tries += 1;
             }
             other => return other,

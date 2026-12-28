@@ -246,11 +246,27 @@ fn apple_plist(text: &str, what: &str) -> Result<plist::Value, AnisetteError> {
 fn make_reqwest() -> Result<Client, AnisetteError> {
     Ok(ClientBuilder::new()
         // 服务器不通时别让界面一直转圈
-        .connect_timeout(std::time::Duration::from_secs(15))
+        .connect_timeout(std::time::Duration::from_secs(10))
         .timeout(std::time::Duration::from_secs(40))
         .http1_title_case_headers()
         .danger_accept_invalid_certs(true) // TODO: pin the apple certificate
         .build()?)
+}
+
+/// 连不上、连接中断或对方回 5xx 时隔一会儿再试，最多 3 次。只用在重发没有副作用的请求上
+async fn send_retry(builder: RequestBuilder) -> Result<reqwest::Response, reqwest::Error> {
+    const TRIES: u64 = 3;
+    for n in 1..TRIES {
+        let Some(b) = builder.try_clone() else { break };
+        match b.send().await {
+            Ok(r) if !r.status().is_server_error() => return Ok(r),
+            Err(e) if e.is_timeout() && !e.is_connect() => return Err(e),
+            Ok(r) => debug!("HTTP {} from {}, retry {n}", r.status(), r.url()),
+            Err(e) => debug!("{e}, retry {n}"),
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(800 * n)).await;
+    }
+    builder.send().await
 }
 
 impl AnisetteClient {
@@ -320,7 +336,7 @@ impl AnisetteClient {
             },
         }
 
-        let resp = http_client.post(path).json(&body).send().await?;
+        let resp = send_retry(http_client.post(path).json(&body)).await?;
         let headers = read_server_json::<AnisetteHeaders>(resp).await?;
         match headers {
             AnisetteHeaders::GetHeadersError { message } => {
@@ -436,15 +452,15 @@ impl AnisetteClient {
                             header: Dictionary::new(),
                             request: Dictionary::new(),
                         };
-                        let resp = self
-                            .build_apple_request(
+                        let resp = send_retry(
+                            self.build_apple_request(
                                 state,
                                 http_client.post(start_provisioning_url),
                                 &self.client_info.client_info,
                             )
-                            .body(plist_to_string(&body_data)?)
-                            .send()
-                            .await?;
+                            .body(plist_to_string(&body_data)?),
+                        )
+                        .await?;
                         let text = resp.text().await?;
 
                         let protocol_val = apple_plist(&text, "startMachineProvisioning")?;
@@ -656,6 +672,37 @@ mod tests {
         assert_ne!(a, state_file_name("https://mac-ani.jkcoxson.com", MAC_CLIENT_INFO));
         assert_ne!(a, state_file_name("https://ani.sidestore.io", "other"));
         assert_ne!(a, "state.plist");
+    }
+
+    /// 本机假服务器：前 fails 次回 502，之后回 200
+    fn serve(fails: usize) -> (String, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        use std::io::{Read, Write};
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", l.local_addr().unwrap());
+        let hits = std::sync::Arc::new(AtomicUsize::new(0));
+        let h = hits.clone();
+        std::thread::spawn(move || {
+            for c in l.incoming() {
+                let mut c = c.unwrap();
+                let _ = c.read(&mut [0u8; 4096]);
+                let code = if h.fetch_add(1, Ordering::SeqCst) < fails { 502 } else { 200 };
+                let _ = write!(c, "HTTP/1.1 {code} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            }
+        });
+        (url, hits)
+    }
+
+    #[tokio::test]
+    async fn send_retry_recovers_and_gives_up() {
+        use std::sync::atomic::Ordering;
+        for (fails, code, count) in [(0, 200, 1), (2, 200, 3), (9, 502, 3)] {
+            let (url, hits) = serve(fails);
+            let r = super::send_retry(super::make_reqwest().unwrap().post(url).body("x")).await.unwrap();
+            assert_eq!((r.status().as_u16(), hits.load(Ordering::SeqCst)), (code, count));
+        }
+        let closed = super::make_reqwest().unwrap().get("http://127.0.0.1:9/");
+        assert!(super::send_retry(closed).await.is_err());
     }
 
     #[tokio::test]

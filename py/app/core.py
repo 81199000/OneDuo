@@ -873,18 +873,33 @@ def saved_accounts() -> list[str]:
     return sorted(accts, key=lambda a: a != selected)
 
 
-def session_ok() -> bool:
-    """存的登录令牌还能不能用（拿它去苹果拉一次团队列表）；过期了才需要重新输密码"""
+SESSION_OFFLINE = "暂时连不上验证服务器或苹果，没法确认登录状态，不用重新登录"
+# 验证服务器或苹果没连上 / 临时出错：这时候不知道令牌还有没有效，不能当成过期
+_OFFLINE = re.compile(r"Anisette error|Reqwest error|error sending request|timed out|HTTP request error (?:429|5\d\d)|HTTP Some\((?:429|5\d\d)\)", re.I)
+
+
+def session_state() -> str:
+    """存的登录令牌还能不能用（拿它去苹果拉一次团队列表）：
+    ok = 能用；expired = 要重新输密码；offline = 没连上，不知道"""
     exe = plumesign_path()
     if not exe:
-        return False
+        return "expired"
     try:
-        r = subprocess.run([str(exe), "account", "certificates"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
+        r = subprocess.run([str(exe), "account", "certificates"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90,
                            stdin=subprocess.DEVNULL, env=plume_env(RUST_LOG="error", NO_COLOR="1"),
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        return r.returncode == 0
-    except Exception:  # noqa: BLE001
-        return False
+    except subprocess.TimeoutExpired:
+        logging.getLogger("onetap").warning("session check timed out")
+        return "offline"
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("onetap").warning("session check failed: %s", e)
+        return "expired"
+    if r.returncode == 0:
+        return "ok"
+    err = _error_part((r.stdout or "") + "\n" + (r.stderr or ""))
+    state = "offline" if _OFFLINE.search(err) else "expired"
+    logging.getLogger("onetap").warning("session %s: %s", state, err[-500:])
+    return state
 
 
 def logout() -> None:
@@ -895,7 +910,8 @@ def logout() -> None:
 
 
 MAX_IDENTITIES = 10   # 苹果随机拒掉约一半的新设备身份，同一份再试还是被拒，只能换新的
-ANISETTE_SERVERS = ["https://ani.sidestore.io", "https://mac-ani.jkcoxson.com"]
+# 排第一的先用：sidestore 经常连不上或回 502，放后面当备用。已登录的继续用登录时那台，不受顺序影响
+ANISETTE_SERVERS = ["https://mac-ani.jkcoxson.com", "https://ani.sidestore.io"]
 
 
 def login(apple_id: str, password: str, on_line, ask_2fa) -> None:
