@@ -43,6 +43,25 @@ macro_rules! plist_get_string {
     }};
 }
 
+// Identify OneDuo on both init and complete. Missing app identity can
+// cause GSA to reject init with -20970 before checking the password.
+fn gsa_client_headers() -> HeaderMap {
+    let mut headers = HeaderMap::new();
+    headers.insert("X-Apple-Client-App-Name", HeaderValue::from_static("OneDuo"));
+    headers.insert(
+        "X-Apple-I-Client-Bundle-Id",
+        HeaderValue::from_static("me.rrmm.onetapinstall"),
+    );
+    headers
+}
+
+#[test]
+fn gsa_identifies_oneduo() {
+    let headers = gsa_client_headers();
+    assert_eq!(headers["X-Apple-Client-App-Name"], "OneDuo");
+    assert_eq!(headers["X-Apple-I-Client-Bundle-Id"], "me.rrmm.onetapinstall");
+}
+
 impl Account {
     pub async fn login(
         appleid_closure: impl Fn() -> Result<(String, String), String>,
@@ -180,7 +199,7 @@ impl Account {
 
         let anisette = self.get_anisette().await;
 
-        let mut gsa_headers = HeaderMap::new();
+        let mut gsa_headers = gsa_client_headers();
         gsa_headers.insert(
             "Content-Type",
             HeaderValue::from_str("text/x-xml-plist").unwrap(),
