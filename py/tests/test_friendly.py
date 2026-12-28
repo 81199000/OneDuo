@@ -12,7 +12,7 @@ class FriendlyErrorTests(unittest.TestCase):
             ('Authentication SRP error -20209: Incorrect password', 'Apple ID 被苹果锁定'),
             ('Authentication SRP error 429: Failed to send SMS 2FA to devices', '苹果没能发送验证码'),
             ('Authentication SRP error 503: Failed to send 2FA to devices', '苹果没能发送验证码'),
-            ('Authentication SRP error -20970: Your account information was entered incorrectly.', '苹果找不到这个 Apple ID'),
+            ('Authentication SRP error -20970: Your account information was entered incorrectly.', '苹果没认这个 Apple ID（错误 -20970，还没查到密码）'),
             ('Authentication SRP error -20970: This Apple Account is not active.', '还没激活'),
             ('Authentication SRP error -20755: This Apple Account is not active.', '还没激活'),
             ('Anisette error: IO error Permission denied (os error 13)', '没有写入权限'),
