@@ -2,22 +2,22 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.9",
-    "notes": "一键签 0.3.9：① 修复用手机号登录 Apple ID 时，续签误报「还没登录」、每次安装都要重新登录的问题。②「立即全部续签」没成功时，剩余天数照常显示，不会再变成已到期，之后会自动重试。③ 证书导入再兼容一类 .p12，修复部分正常证书提示「不是有效的证书文件」。④ 改进注册手机和 App 时苹果报错 35 的问题。⑤ 安装失败时会自动显示失败原因，不用再往下滚。更新后如果仍有问题，请在「问题反馈」里告诉我们。项目在 GitHub github.com/81199000/OneDuo，作者抖音「無為」（抖音号 102071606）。",
+    "latest": "0.3.10",
+    "notes": "一键签 0.3.10：① 修复登录 Apple ID 时提示「找不到这个 Apple ID」的问题。这是苹果最近改了登录检查造成的，账号密码没错就不用改密码，更新后重新登录即可。② 新登录时，设备身份改为在你自己的电脑上生成，不再依赖第三方服务器，登录更稳。③ 网络不通时不再误报「登录已失效」，会直接说明连不上，不用重新登录。④ 连接苹果中断时会自动重试。已经登录的不用重新登录。更新后如果仍有问题，请在「问题反馈」里告诉我们。项目在 GitHub github.com/81199000/OneDuo，作者抖音「無為」（抖音号 102071606）。",
     "download": {
       "github": "https://oneduo.app/#download",
       "site": "https://oneduo.app/#download"
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.9-macos-universal.zip",
-        "size": 30349283,
-        "sha256": "53b7db813ab96da0e7eeba0f10a65ca97c706dc8bc88ef82a3e5d1cb573f209f"
+        "name": "OneDuo-0.3.10-macos-universal.zip",
+        "size": 31344010,
+        "sha256": "715762ee28cd8ae997bddbb11cdaeaf26389c1c1cb50d1f51dd272f759534c38"
       },
       "windows": {
-        "name": "OneDuo-0.3.9-windows-x64-setup.exe",
-        "size": 50333388,
-        "sha256": "68cc0abcd58bcb7c2d3ed60b6a3aa29928ad769cac59f94016210ce647ccdd5a"
+        "name": "OneDuo-0.3.10-windows-x64-setup.exe",
+        "size": 51871410,
+        "sha256": "2075f49b7e40c379a1b41e3b3192b1fe327ddc78fa297fbbd29954122f7b5176"
       }
     }
   },
