@@ -128,14 +128,27 @@ async fn download_library() -> Result<Vec<u8>, AnisetteError> {
     Err(fail("LOCAL_ADI_DOWNLOAD", last))
 }
 
-/// 组件的路径；没有或损坏就从苹果官网取
+/// 随安装包带的那份，和 oneduo-adi 放在一起。压缩存放：打包签名会改写包里的 Mach-O，直接放哈希就变了
+fn bundled_library(path: &Path) -> Option<Vec<u8>> {
+    let mut library = Vec::new();
+    flate2::read::GzDecoder::new(std::fs::File::open(path).ok()?).take(16 << 20).read_to_end(&mut library).ok()?;
+    (sha256(&library) == LIBRARY_SHA256).then_some(library)
+}
+
+/// 组件的路径；没有或损坏就用随包的那份，随包的也不能用才从苹果官网取
 async fn ensure_library(root: &Path) -> Result<PathBuf, AnisetteError> {
     let path = root.join("lib").join("mac").join("CoreADI");
     if std::fs::read(&path).is_ok_and(|b| sha256(&b) == LIBRARY_SHA256) {
         return Ok(path);
     }
-    log::info!("首次使用，正在从苹果官网下载登录组件（约 3.5MB）…");
-    write_atomic(&path, &download_library().await?)?;
+    let library = match bundled_library(&helper_path()?.with_file_name("CoreADI.gz")) {
+        Some(library) => library,
+        None => {
+            log::info!("随包的登录组件不能用，正在从苹果官网下载（约 3.5MB）…");
+            download_library().await?
+        }
+    };
+    write_atomic(&path, &library)?;
     Ok(path)
 }
 
@@ -404,6 +417,11 @@ mod tests {
         for bad in [vec![], b"<html>".to_vec(), gz(b""), gz(&[b'0'; 200]), gz(&entry("TRAILER!!!", b"")),
             gz(&entry(LIBRARY_ENTRY, b"short")), gz(&entry(LIBRARY_ENTRY, &huge))] {
             assert!(extract_library(&bad).is_none());
+            let file = std::env::temp_dir().join(format!("oneduo-gz-{}", uuid::Uuid::new_v4()));
+            assert!(bundled_library(&file).is_none());
+            std::fs::write(&file, &bad).unwrap();
+            assert!(bundled_library(&file).is_none());
+            std::fs::remove_file(&file).unwrap();
         }
     }
 

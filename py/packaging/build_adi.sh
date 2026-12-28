@@ -42,4 +42,5 @@ else
 fi
 OUT=$([[ $MODE == mac ]] && echo "$ROOT/target/universal/oneduo-adi" || echo "$ROOT/target/$T/release/oneduo-adi.exe")
 if LC_ALL=C grep -aq "$HOME" "$OUT"; then echo "❌ oneduo-adi 里带了本机路径"; exit 1; fi
+python3 "$ROOT/py/packaging/fetch_coreadi.py"   # 随包带的苹果组件，两个平台同一份
 echo "✅ oneduo-adi（$MODE）"

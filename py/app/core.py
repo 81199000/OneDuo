@@ -649,7 +649,7 @@ class SignError(RuntimeError):
 
 
 _FRIENDLY = [
-    (r"LOCAL_ADI_DOWNLOAD", "没能从苹果官网下载登录组件（约 3.5MB，只在第一次需要）：检查网络后再试，开了代理/VPN 的话换个节点或先关掉"),
+    (r"LOCAL_ADI_DOWNLOAD", "随包的登录组件丢失或损坏，也没能从苹果官网重新下载登录组件（约 3.5MB）：重新安装一次一键签，或检查网络后再试"),
     (r"LOCAL_ADI_HELPER", "登录组件没能运行，可能被杀毒软件拦截或删除了：把一键签加入信任名单，重新安装一次一键签再试"),
     (r"LOCAL_ADI_PROVISION", "苹果暂时没给这台电脑登记设备身份（和账号密码无关），过几分钟再试，或换个网络"),
     (r"P12_BAD_PASSWORD_OR_FORMAT|P12_BAD_PASSWORD\b", "证书密码不对（注意区分大小写，别多输空格）"),

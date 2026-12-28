@@ -19,6 +19,7 @@ if sys.platform == "darwin" and TARGET_ARCH == "universal2":
 adi = REPO / "target" / ("universal/oneduo-adi" if sys.platform == "darwin" else "release/oneduo-adi.exe")
 
 datas = [
+    (str(REPO / "helpers" / "oneduo-adi" / "vendor" / "CoreADI.gz"), "bin"),   # packaging/fetch_coreadi.py 取的，不入库
     (str(ROOT / "app" / "web"), "app/web"),
     (str(REPO / "catalog" / "apps.json"), "catalog"),
     (str(REPO / "catalog" / "icons"), "catalog/icons"),
