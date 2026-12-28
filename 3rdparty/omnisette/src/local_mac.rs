@@ -41,6 +41,17 @@ fn fail(tag: &str, detail: impl std::fmt::Display) -> AnisetteError {
     AnisetteError::ServerError(format!("{tag}: {detail}"))
 }
 
+/// reqwest 的报错只写「error sending request」，真正的原因（连不上、证书、超时）在下一层
+fn chain(e: &dyn std::error::Error) -> String {
+    let mut text = e.to_string();
+    let mut next = e.source();
+    while let Some(e) = next {
+        text = format!("{text}: {e}");
+        next = e.source();
+    }
+    text
+}
+
 fn sha256(data: &[u8]) -> String {
     hex::encode(Sha256::digest(data))
 }
@@ -106,10 +117,10 @@ async fn download_library() -> Result<Vec<u8>, AnisetteError> {
                     Some(library) => return Ok(library),
                     None => last = format!("content check failed ({} bytes)", b.len()),
                 },
-                Err(e) => last = e.to_string(),
+                Err(e) => last = chain(&e),
             },
             Ok(r) => last = format!("HTTP {}", r.status()),
-            Err(e) => last = e.to_string(),
+            Err(e) => last = chain(&e),
         }
         log::debug!("component download attempt {n}: {last}");
         tokio::time::sleep(Duration::from_secs(n)).await;
