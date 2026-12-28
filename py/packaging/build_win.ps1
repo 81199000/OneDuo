@@ -18,6 +18,7 @@ if (-not (Test-Path .venv)) { & $py -m venv .venv }
 # 2. 签名组件
 $plume = '..\target\release\plumesign.exe'
 if (-not (Test-Path $plume)) { throw "缺 $plume（先在 Mac 上交叉编译）" }
+if (-not (Test-Path '..\target\release\oneduo-adi.exe')) { throw '缺 oneduo-adi.exe（先在 Mac 上跑 packaging/build_adi.sh win）' }
 
 # 3. 苹果手机驱动（从苹果官方 iTunes 安装包里抽出来，只取驱动）
 $drv = 'packaging\drivers\AppleMobileDeviceSupport64.msi'

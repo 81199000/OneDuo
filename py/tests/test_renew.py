@@ -61,11 +61,11 @@ class RenewNowTests(Base):
     def rec(self):
         return autopilot.load()["u|x"]
 
-    def tick(self, sign=None, ok=True):
+    def tick(self, sign=None, state="ok"):
         sign = sign or mock.Mock()
         dev = mock.Mock(udid="u", model="USB")
         dev.name = "d"
-        with mock.patch.object(core, "list_devices", lambda: [dev]), mock.patch.object(core, "session_ok", lambda: ok), \
+        with mock.patch.object(core, "list_devices", lambda: [dev]), mock.patch.object(core, "session_state", lambda: state), \
                 mock.patch.object(core, "download_ipa", lambda *a: Path("x.ipa")), \
                 mock.patch.object(core, "sign_and_install", sign), mock.patch.object(autopilot, "log"):
             self.pilot._tick()
@@ -88,10 +88,10 @@ class RenewNowTests(Base):
 
     def test_failure_keeps_expiry(self):
         self.save()
-        for ids, sel, ok, msg in (([], None, True, "还没登录"), ([PHONE], PHONE, False, "已失效")):
+        for ids, sel, state, msg in (([], None, "ok", "还没登录"), ([PHONE], PHONE, "expired", "已失效"), ([PHONE], PHONE, "offline", "不用重新登录")):
             self.accounts(ids, sel)
             autopilot.request_renew()
-            self.tick(ok=ok).assert_not_called()
+            self.tick(state=state).assert_not_called()
             r = self.rec()
             self.assertEqual(r["expires_at"], self.exp)
             self.assertIn(msg, r["last_error"])

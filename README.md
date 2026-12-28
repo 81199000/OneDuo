@@ -251,3 +251,5 @@ powershell -ExecutionPolicy Bypass -File py\packaging\build_win.ps1
 ## 致谢
 
 签名核心基于 [Impactor](https://github.com/claration/Impactor)（MIT 协议），感谢原作者。
+
+登录时用的本机设备身份组件 [oneduo-adi](helpers/oneduo-adi) 是独立程序，按 GPL-2.0 发布，基于 [adi-core](https://github.com/sacca97/os-findmy-e) 和 [Unicorn](https://www.unicorn-engine.org/)。

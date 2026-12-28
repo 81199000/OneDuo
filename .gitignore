@@ -27,3 +27,5 @@ py/packaging/drivers/
 /target-linux-*/
 /dist/nas/
 /nas/.ctx-*/
+/helpers/oneduo-adi/target/
+/helpers/oneduo-adi/vendor/

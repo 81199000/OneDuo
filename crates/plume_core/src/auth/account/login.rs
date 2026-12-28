@@ -14,6 +14,20 @@ use crate::auth::{
     TwoFactorRequest,
 };
 
+/// 登录请求（init / complete）里报的客户端 App。苹果对没写 App 名的 init 一律回
+/// -20970「Your account information was entered incorrectly」，此时还没查账号和密码。
+/// 做法参考 SideInstaller 2.7.1、xtool #567：只在这两步带，换令牌的请求不变
+const CLIENT_APP_HEADERS: [(&str, &str); 2] = [
+    ("X-Apple-Client-App-Name", "OneDuo"),
+    ("X-Apple-I-Client-Bundle-Id", "me.rrmm.onetapinstall"),
+];
+
+fn add_client_app(headers: &mut HeaderMap) {
+    for (name, value) in CLIENT_APP_HEADERS {
+        headers.insert(name, HeaderValue::from_static(value));
+    }
+}
+
 #[macro_export]
 macro_rules! plist_get_string {
     ($base:expr, $( $path:literal )+, $final_key:literal) => {{
@@ -201,6 +215,7 @@ impl Account {
                 HeaderValue::from_str(&anisette.get_header(name)?).unwrap(),
             );
         }
+        add_client_app(&mut gsa_headers);
 
         let header = RequestHeader {
             version: "1.0.1".to_string(),
@@ -323,5 +338,19 @@ impl Account {
             *locked = locked.refresh().await.unwrap();
         }
         locked.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{HeaderMap, add_client_app};
+
+    #[test]
+    fn login_names_the_client_app() {
+        let mut h = HeaderMap::new();
+        add_client_app(&mut h);
+        for name in ["x-apple-client-app-name", "x-apple-i-client-bundle-id"] {
+            assert!(h.get(name).is_some_and(|v| !v.is_empty()), "{name}");
+        }
     }
 }

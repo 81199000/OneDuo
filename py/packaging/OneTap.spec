@@ -15,13 +15,19 @@ import os as _os
 TARGET_ARCH = _os.environ.get("ONETAP_TARGET_ARCH") or None
 if sys.platform == "darwin" and TARGET_ARCH == "universal2":
     plume = REPO / "target" / "universal" / exe_name
+# 本机设备身份组件：Mac 用 build_adi.sh 合好的通用版
+adi = REPO / "target" / ("universal/oneduo-adi" if sys.platform == "darwin" else "release/oneduo-adi.exe")
 
 datas = [
+    (str(REPO / "helpers" / "oneduo-adi" / "vendor" / "CoreADI.gz"), "bin"),   # packaging/fetch_coreadi.py 取的，不入库
     (str(ROOT / "app" / "web"), "app/web"),
     (str(REPO / "catalog" / "apps.json"), "catalog"),
     (str(REPO / "catalog" / "icons"), "catalog/icons"),
+    (str(REPO / "helpers" / "oneduo-adi" / "LICENSE"), "licenses/oneduo-adi"),
+    (str(REPO / "helpers" / "oneduo-adi" / "README.md"), "licenses/oneduo-adi"),
+    (str(REPO / "helpers" / "oneduo-adi" / "adi-core" / "LICENSE"), "licenses/adi-core"),
 ]
-binaries = [(str(plume), "bin")]
+binaries = [(str(plume), "bin"), (str(adi), "bin")]
 
 a = Analysis(
     [str(ROOT / "main.py")],

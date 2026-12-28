@@ -74,6 +74,19 @@ def plumesign_path() -> Optional[Path]:
     return Path(found) if found else None
 
 
+LOCAL_ANISETTE = "local"   # 设备身份在这台电脑上生成，不连验证服务器
+
+
+def adi_path() -> Optional[Path]:
+    """本机生成设备身份的小程序 oneduo-adi；没带它的版本（NAS 版）返回 None，登录走验证服务器"""
+    exe = "oneduo-adi.exe" if sys.platform == "win32" else "oneduo-adi"
+    plume = plumesign_path()
+    for p in ([plume.with_name(exe)] if plume else []) + [resource_dir() / "helpers" / "oneduo-adi" / "target" / "release" / exe]:
+        if p.exists():
+            return p
+    return None
+
+
 _plume_env_cache: Optional[dict] = None
 
 
@@ -126,7 +139,7 @@ def _session_anisette() -> dict:
     d = plume_dir()
     try:
         url = json.loads((d / "anisette.json").read_text("utf-8")).get("url")
-        if isinstance(url, str) and url.startswith("https://"):
+        if url == LOCAL_ANISETTE or isinstance(url, str) and url.startswith("https://"):
             return {"ONEDUO_ANISETTE_URL": url}
     except (OSError, ValueError, AttributeError):
         pass
@@ -140,7 +153,8 @@ def _session_anisette() -> dict:
 
 def plume_env(**extra) -> dict:
     """调用 plumesign 用的环境变量"""
-    return {**_base_env(), **_session_anisette(), **extra}
+    adi = adi_path()
+    return {**_base_env(), **({"ONEDUO_ADI": str(adi)} if adi else {}), **_session_anisette(), **extra}
 
 
 def normalize_apple_id(apple_id: str) -> str:
@@ -635,6 +649,9 @@ class SignError(RuntimeError):
 
 
 _FRIENDLY = [
+    (r"LOCAL_ADI_DOWNLOAD", "随包的登录组件丢失或损坏，也没能从苹果官网重新下载登录组件（约 3.5MB）：重新安装一次一键签，或检查网络后再试"),
+    (r"LOCAL_ADI_HELPER", "登录组件没能运行，可能被杀毒软件拦截或删除了：把一键签加入信任名单，重新安装一次一键签再试"),
+    (r"LOCAL_ADI_PROVISION", "苹果暂时没给这台电脑登记设备身份（和账号密码无关），过几分钟再试，或换个网络"),
     (r"P12_BAD_PASSWORD_OR_FORMAT|P12_BAD_PASSWORD\b", "证书密码不对（注意区分大小写，别多输空格）"),
     (r"P12_UNSUPPORTED_FORMAT",
      "这个 .p12 用了一键签暂不支持的加密方式，不是密码的问题。请让证书提供方重新导出一份（用「钥匙串访问」或 openssl 导出，加密选 3DES 或 AES-256），换新文件再试"),
@@ -659,9 +676,11 @@ _FRIENDLY = [
     # 未激活的账号苹果会回 -20755 或 -20970，文案都是「This Apple Account is not active」，要排在 -20970 账号名不认之前
     (r"-20755|Apple Account is not active",
      "这个 Apple ID 还没激活或已被停用：先在 iPhone 或 appleid.apple.com 上登录一次，按提示补全资料/同意条款后再试"),
-    # -20970「Your account information was entered incorrectly」：苹果找不到这个账号名（与密码无关）
+    # -20970「Your account information was entered incorrectly」：苹果在查密码之前就拒了。
+    # 账号名不对会这样；登录请求缺字段（比如没写 App 名）时，账号正确也会这样
     (r"-20970|account information was entered incorrectly",
-     "苹果找不到这个 Apple ID：检查账号有没有输错；用手机号登录要带国家码（如 +8613812345678），也可以改填 Apple ID 邮箱"),
+     "苹果没认这个 Apple ID（错误 -20970，还没查到密码）：检查账号有没有输错，手机号要带国家码（如 +8613812345678），也可以改填 Apple ID 邮箱；"
+     "确认没输错就不用改密码，也别反复试，把一键签升级到最新版再登录"),
     # 苹果登录服务器回 503/429：短时间内失败次数太多被限流，或网络代理被拦
     (r"HTTP request error (?:503|429)\b[^\n]*gsa\.apple\.com",
      "苹果登录服务暂时拒绝了请求（登录太频繁会被限流），等 15 分钟左右再试；开了代理/VPN 的话先关掉"),
@@ -673,8 +692,8 @@ _FRIENDLY = [
     # -80044/-80045/-80046「This action cannot be completed at this time」：苹果风控暂时不收这类登录
     (r"\bAuthentication SRP error (-8004\d)\b|action cannot be completed at this time",
      r"苹果暂时不接受这次登录（错误 \1），过一段时间再试；一直不行请升级一键签到最新版"),
-    (r"SRP error -(29004|22410)\b|possible environment mismatch",
-     "苹果没认可这次登录的设备身份（错误 -29004 / -22410，和密码无关），已自动换过多份身份仍不行；过一段时间再试，或换个网络"),
+    (r"SRP error -(29004|22410|22421)\b|possible environment mismatch",
+     "苹果没认可这次登录的设备身份（错误 -29004 / -22410 / -22421，和密码无关），已自动换过多份身份仍不行；过一段时间再试，或换个网络"),
     (r"Unexpected response from IDMS|SRP error -1\b", "苹果登录服务返回异常，过几分钟再试"),
     # 苹果需要先在官方设备上处理账号（repair = 补安全信息/同意新条款，其余为别的附加步骤）
     (r"extra step required: repair",
@@ -848,7 +867,7 @@ class PlumeRunner:
                 self.proc.stdin.flush()
         rc = self.proc.wait()
         text = "\n".join(out)
-        _LAST_FAIL[0] = "" if rc == 0 else "mismatch" if re.search(r"SRP error -(?:29004|22410)\b", text) else "anisette" if "Anisette error" in text else ""
+        _LAST_FAIL[0] = "" if rc == 0 or re.search(r"LOCAL_ADI_(?:DOWNLOAD|HELPER)", text) else "mismatch" if re.search(r"SRP error -(?:29004|22410|22421)\b", text) else "anisette" if "Anisette error" in text else ""
         if rc != 0:
             # 界面只显示中文提示，原始报错留在日志里方便排查
             logging.getLogger("onetap").warning("plumesign failed: %s", _error_part(text)[-800:])
@@ -871,18 +890,36 @@ def saved_accounts() -> list[str]:
     return sorted(accts, key=lambda a: a != selected)
 
 
-def session_ok() -> bool:
-    """存的登录令牌还能不能用（拿它去苹果拉一次团队列表）；过期了才需要重新输密码"""
+SESSION_OFFLINE = "暂时连不上验证服务器或苹果，没法确认登录状态，不用重新登录"
+SESSION_WHY = [SESSION_OFFLINE]   # 最近一次 session_state 返回 offline 的原因，给界面显示
+# 验证服务器或苹果没连上 / 临时出错：这时候不知道令牌还有没有效，不能当成过期
+_OFFLINE = re.compile(r"Anisette error|Reqwest error|error sending request|timed out|HTTP request error (?:429|5\d\d)|HTTP Some\((?:429|5\d\d)\)", re.I)
+
+
+def session_state() -> str:
+    """存的登录令牌还能不能用（拿它去苹果拉一次团队列表）：
+    ok = 能用；expired = 要重新输密码；offline = 没连上，不知道"""
     exe = plumesign_path()
     if not exe:
-        return False
+        return "expired"
     try:
-        r = subprocess.run([str(exe), "account", "certificates"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
+        r = subprocess.run([str(exe), "account", "certificates"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90,
                            stdin=subprocess.DEVNULL, env=plume_env(RUST_LOG="error", NO_COLOR="1"),
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        return r.returncode == 0
-    except Exception:  # noqa: BLE001
-        return False
+    except subprocess.TimeoutExpired:
+        logging.getLogger("onetap").warning("session check timed out")
+        SESSION_WHY[0] = SESSION_OFFLINE
+        return "offline"
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("onetap").warning("session check failed: %s", e)
+        return "expired"
+    if r.returncode == 0:
+        return "ok"
+    err = _error_part((r.stdout or "") + "\n" + (r.stderr or ""))
+    state = "offline" if _OFFLINE.search(err) else "expired"
+    SESSION_WHY[0] = friendly(err) if "LOCAL_ADI_" in err else SESSION_OFFLINE
+    logging.getLogger("onetap").warning("session %s: %s", state, err[-500:])
+    return state
 
 
 def logout() -> None:
@@ -893,12 +930,14 @@ def logout() -> None:
 
 
 MAX_IDENTITIES = 10   # 苹果随机拒掉约一半的新设备身份，同一份再试还是被拒，只能换新的
-ANISETTE_SERVERS = ["https://ani.sidestore.io", "https://mac-ani.jkcoxson.com"]
+# 排第一的先用：sidestore 经常连不上或回 502，放后面当备用。已登录的继续用登录时那台，不受顺序影响
+ANISETTE_SERVERS = ["https://mac-ani.jkcoxson.com", "https://ani.sidestore.io"]
 
 
 def login(apple_id: str, password: str, on_line, ask_2fa) -> None:
-    """苹果回 503 由 plumesign 自己逐个请求重试；这里只管两种换法：
-    验证服务器不通 → 换一台；-29004 / -22410（苹果不认这份设备身份）→ 换全新身份，最多 MAX_IDENTITIES 份。
+    """电脑版的设备身份在本机生成，不连验证服务器；没带 oneduo-adi 的 NAS 版才用 ANISETTE_SERVERS。
+    苹果回 503 由 plumesign 自己逐个请求重试；这里只管两种换法：
+    验证服务器不通 → 换一台（本机生成时原样再试一次）；-29004 / -22410（苹果不认这份设备身份）、-22421（身份过期）→ 换全新身份，最多 MAX_IDENTITIES 份。
     用户已经输过验证码就不再重跑：重跑会再发一个验证码，前一个作废"""
     args = ["account", "login", "-u", normalize_apple_id(apple_id), "-p", password]
     asked = []
@@ -907,8 +946,8 @@ def login(apple_id: str, password: str, on_line, ask_2fa) -> None:
         asked.append(1)
         return ask_2fa(*a)
 
-    url, reset, tried = ANISETTE_SERVERS[0], False, 0
-    left = list(ANISETTE_SERVERS[1:])
+    url, *left = [LOCAL_ANISETTE] * 2 if adi_path() else ANISETTE_SERVERS
+    reset, tried = False, 0
     while True:
         runner = PlumeRunner(on_line)
         runner.extra_env = {"ONEDUO_ANISETTE_URL": url, "ONEDUO_ANISETTE_LEGACY": "",

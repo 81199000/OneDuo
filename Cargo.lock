@@ -5160,6 +5160,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "dlopen2",
+ "flate2",
  "futures-util",
  "hex",
  "libc",
