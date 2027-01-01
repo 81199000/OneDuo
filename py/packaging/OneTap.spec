@@ -20,6 +20,7 @@ adi = REPO / "target" / ("universal/oneduo-adi" if sys.platform == "darwin" else
 
 datas = [
     (str(ROOT / "app" / "web"), "app/web"),
+    (str(ROOT / "app" / "teduo_assets"), "app/teduo_assets"),
     (str(REPO / "catalog" / "apps.json"), "catalog"),
     (str(REPO / "catalog" / "icons"), "catalog/icons"),
     (str(REPO / "helpers" / "oneduo-adi" / "LICENSE"), "licenses/oneduo-adi"),
@@ -37,7 +38,7 @@ a = Analysis(
     pathex=[str(ROOT)],
     binaries=binaries,
     datas=datas,
-    hiddenimports=["app.webui", "app.core", "app.sources", "app.certs", "app.autopilot", "app.selfupdate", "app.nasmove", "app.nasinstall", "app.nasfind", "app.feedback", "app.tvinstall", "app.notices"],
+    hiddenimports=["app.webui", "app.core", "app.sources", "app.certs", "app.autopilot", "app.selfupdate", "app.nasmove", "app.nasinstall", "app.nasfind", "app.feedback", "app.tvinstall", "app.notices", "app.teduo"],
     excludes=["tkinter", "PIL", "app.ui", "app.server"],
     noarchive=False,
 )

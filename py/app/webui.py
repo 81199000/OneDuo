@@ -21,7 +21,7 @@ try:
 except ImportError:         # pragma: no cover
     webview = None
 
-from . import autopilot, certs, selfupdate, sources, core, feedback, notices
+from . import autopilot, certs, selfupdate, sources, core, feedback, notices, teduo, accounts
 
 # 日志：~/Library/Logs/OneTapInstall.log（Windows 在 %APPDATA%\\OneTapInstall），闪退也能事后查
 LOG_PATH = (Path.home() / "Library" / "Logs" / "OneTapInstall.log") if sys.platform == "darwin" else core.data_dir() / "OneTapInstall.log"
@@ -53,6 +53,7 @@ class Api:
         self._login_ready = threading.Event()
         self._last_push: dict[str, float] = {}
         self._upd_failed = False   # 更新脚本失败后带 --update-failed 重开时为 True
+        self._teduo_busy = False   # 特多 U 盘：正在写盘
 
     # MARK: Python → JS
 
@@ -85,6 +86,70 @@ class Api:
 
     def version(self):
         return core.VERSION
+
+    # MARK: 界面偏好（功能开关，存在 prefs.json）
+
+    def ui_prefs(self):
+        return {"uts": bool(core.get_pref("uts_tab", True))}   # 特多 U 盘入口，默认开
+
+    def set_ui_pref(self, key, on):
+        if key == "uts":
+            core.set_pref("uts_tab", bool(on))
+        return self.ui_prefs()
+
+    # MARK: 特多 U 盘（特斯拉 2026.26.300.12 root 触发盘）
+
+    def teduo_state(self):
+        return {"platform": "win" if teduo.IS_WIN else ("mac" if teduo.IS_MAC else "linux"),
+                "disks": teduo.list_disks(),
+                "chips": [{"id": i, "label": l} for i, l in teduo.CHIPS],
+                "version": core.VERSION}
+
+    def teduo_token(self):
+        return teduo.new_token()
+
+    def teduo_fda(self):
+        return {"ok": True, "mac": teduo.IS_MAC, "granted": teduo.has_fda(), "app": teduo.fda_app_path(),
+                "probe": teduo._fda_probe() if teduo.IS_MAC else {}}
+
+    def teduo_open_fda(self):
+        return {"ok": bool(teduo.open_fda_settings())}
+
+    def teduo_qr(self, text=""):
+        try:
+            return {"ok": True, "svg": teduo.qr_svg(str(text or ""))}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "msg": str(e)}
+
+    def teduo_write(self, disk="", chip="amd", token="", fsd=True):
+        if getattr(self, "_teduo_busy", False):
+            return {"ok": False, "msg": "正在写入，请稍等…"}
+        if not disk:
+            return {"ok": False, "msg": "先选一个 U 盘"}
+        if teduo.IS_MAC and not teduo.has_fda():
+            return {"ok": False, "need_fda": True, "msg": "macOS 需要给「一键签」开「完全磁盘访问权限」才能写 U 盘（管理员密码也不行）——按下面第 3 步的提示开一下，再点写入。"}
+        if not teduo.valid_token(token):
+            return {"ok": False, "msg": "Token 需要 8–64 位字母/数字/_/-"}
+        self._teduo_busy = True
+        threading.Thread(target=self._teduo_worker, args=(str(disk), str(chip), str(token).strip(), bool(fsd)), daemon=True).start()
+        return {"ok": True}
+
+    def _teduo_worker(self, disk, chip, token, fsd=True):
+        try:
+            self.push("teduo_log", "准备镜像（%s%s）…" % (chip, " +FSD" if fsd else " 不解锁FSD"))
+            img, meta = teduo.build_image(chip, token, fsd=fsd)
+            self.push("teduo_log", "镜像 %d 字节 sha256=%s…" % (len(img), meta["sha256"][:16]))
+            self.push("teduo_progress", {"value": 0.03, "msg": "准备写入…"})
+            res = teduo.write_disk(disk, img, meta["sha256"],
+                                   on_log=lambda s: self.push("teduo_log", s),
+                                   on_progress=lambda p, m: self.push("teduo_progress", {"value": p, "msg": m}))
+            self.push("teduo_done", {"ok": bool(res.get("ok")), "msg": res.get("msg", ""),
+                                     "seconds": res.get("seconds"), "sha": meta["sha256"][:16]})
+        except Exception as e:  # noqa: BLE001
+            log.exception("teduo worker failed")
+            self.push("teduo_done", {"ok": False, "msg": "失败：%s" % e})
+        finally:
+            self._teduo_busy = False
 
     def update_failed(self):
         """界面就绪后查：这次启动是不是更新失败重开进来的"""
@@ -335,7 +400,61 @@ class Api:
 
     def logout(self):
         core.logout()
+        self.push_accounts()
         return core.saved_accounts()
+
+    # MARK: 多 Apple ID 账号
+
+    def acc_info(self):
+        return accounts.info()
+
+    def push_accounts(self):
+        self.push("accounts", accounts.info())
+
+    def switch_account(self, email):
+        ok, msg = True, f"已切到 {email}"
+        try:
+            accounts.switch(email)
+        except core.SignError as e:
+            ok, msg = False, str(e)
+        self.push_accounts()
+        self.push_installs()
+        return {"ok": ok, "msg": msg}
+
+    def set_account_auto(self, on):
+        accounts.set_auto(bool(on))
+        self.push_accounts()
+        return accounts.info()
+
+    def add_account(self):
+        """登录一个新 Apple ID（添加账号）：复用登录弹窗和 2FA 弹窗"""
+        if getattr(self, "_adding", False):
+            return "正在登录，请看弹窗"
+        self._adding = True
+
+        def work():
+            try:
+                creds = self._ask_login("")
+                if not creds:
+                    self.push("toast", "已取消登录")
+                    return
+                self.push("log", "正在登录 Apple ID…（只发给苹果，本软件不保存密码）")
+                core.login(creds[0], creds[1], lambda line: None, self._ask_2fa)
+                self.push_accounts()
+                self.push("toast", f"已添加账号 {creds[0]}")
+            except Exception as e:  # noqa: BLE001
+                msg = str(e) if isinstance(e, core.SignError) else core.friendly(str(e))
+                self.push("toast", "登录没成功：" + msg[:200])
+            finally:
+                self._adding = False
+        threading.Thread(target=work, daemon=True).start()
+        return ""
+
+    def logout_account(self, email):
+        accounts.logout_account(email)
+        self.push_accounts()
+        self.push_installs()
+        return accounts.info()
 
     def open_url(self, url):
         webbrowser.open(url)
@@ -435,16 +554,23 @@ class Api:
                 self.push("step", {"step": "account", "state": "ok", "note": "证书：" + (cert.get("team_name") or cert.get("name", "")) + (f"（{warn}）" if warn else "")})
                 accts = None
             else:
-                accts = core.saved_accounts()
+                accts = None
+            acct = ""
             if not cert:
                 why = ""
-                if accts:
-                    self.push("log", f"使用已保存的 Apple ID：{accts[0]}，检查登录是否有效…")
+                if not core.saved_accounts():
+                    accts = []
+                else:
+                    acct = accounts.choose(autopilot.account_of(udid, a.id))
+                    if not acct:
+                        raise core.SignError(f"所有 Apple ID 的 {accounts.LIMIT} 个 App 名额都满了：在「软件源与证书」里登录一个新账号，或在「我的手机」里移除不用自动续签的 App")
+                    accounts.switch(acct)
+                    self.push("log", f"使用 Apple ID：{acct}（{accounts.usage().get(acct, 0)}/{accounts.LIMIT}），检查登录是否有效…")
                     state = core.session_state()
                     if state == "offline":
-                        raise core.SignError(core.SESSION_WHY[0] + "。检查网络后再点一次安装；一直这样就点窗口底部的「退出」，再重新登录")
+                        raise core.SignError(core.SESSION_WHY[0] + "。检查网络后再点一次安装；一直这样就在设置里重新登录这个账号")
                     if state != "ok":
-                        why = f"{accts[0]} 的登录已失效，需要重新登录一次。请用同一个 Apple ID，登录后会接着安装。"
+                        why = f"{acct} 的登录已失效，需要重新登录一次。请用同一个 Apple ID，登录后会接着安装。"
                         self.push("log", "登录已失效，需要重新登录一次")
                         accts = []
                 if not accts:
@@ -453,8 +579,8 @@ class Api:
                         raise core.SignError("已取消登录")
                     self.push("log", "正在登录 Apple ID…（只发给苹果，本软件不保存密码）")
                     core.login(creds[0], creds[1], on_line, self._ask_2fa)
-                    accts = core.saved_accounts()
-                self.push("step", {"step": "account", "state": "ok", "note": accts[0] if accts else ""})
+                    acct = core.saved_accounts()[0] if core.saved_accounts() else ""
+                self.push("step", {"step": "account", "state": "ok", "note": acct})
             step = "download"
             self.push("step", {"step": "download", "state": "run"})
             if a.local_path:
@@ -480,7 +606,7 @@ class Api:
             if dev and dev.model == "USB" and core.wifi_sync(udid) is False:
                 ok = core.wifi_sync(udid, True)
                 log.info("wifi sync enabled for %s: %s", dev_name, ok)
-            autopilot.record(udid, dev_name, a, mode)
+            autopilot.record(udid, dev_name, a, mode, account=(acct if mode == certs.APPLE_ID else ""))
             self.push_installs()
             self.push("done")
         except Exception as e:  # noqa: BLE001
@@ -503,6 +629,7 @@ class Api:
                         "auto": r.get("auto", True), "error": r.get("last_error", ""),
                         "latest": (a.latest_version if a and not a.local_path else "") or "",
                         "running": self._pilot.current == key, "app_id": r["app_id"],
+                        "account": r.get("account", ""),
                         "sign_mode": "cert" if r.get("sign_mode", certs.APPLE_ID) != certs.APPLE_ID else "apple_id"})
         return out
 
@@ -675,9 +802,24 @@ def main():
         html = Path(__file__).resolve().parent / "web" / "index.html"
     background = "--background" in sys.argv   # 开机自启：最小化挂着，只做自动续签
     win = webview.create_window(f"一键签 {core.VERSION}", url=str(html), js_api=api,
-                                width=900, height=640, min_size=(780, 560), background_color="#111214",
+                                width=900, height=640, min_size=(800, 520), background_color="#111214",
                                 minimized=background)
     api._window = win
+
+    def fit_screen(window):
+        """屏幕比 900x640 小（Windows 高 DPI 缩放、小屏）时把窗口收进屏幕，别让底部/右边跑到屏幕外"""
+        try:
+            dims = window.evaluate_js("[screen.availWidth, screen.availHeight]")
+            av_w, av_h = int(dims[0]), int(dims[1])
+            w = min(900, max(800, int(av_w * 0.94)))
+            h = min(640, max(520, int(av_h * 0.92)))
+            if w < 900 or h < 640:
+                log.info("fit_screen: avail %sx%s → window %sx%s", av_w, av_h, w, h)
+                window.resize(w, h)
+        except Exception as e:  # noqa: BLE001
+            log.warning("fit_screen failed: %s", e)
+
+    win.events.shown += fit_screen
     core._migrate_old_name()
     selfupdate.cleanup_old()
     api._pilot.enabled = core.get_pref("autopilot", True)

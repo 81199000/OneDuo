@@ -12,12 +12,37 @@
   html, body { height: 100%; background: var(--bg); color: var(--text);
     font: 14px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
     -webkit-user-select: none; user-select: none; overflow: hidden; }
-  .app { display: grid; grid-template-rows: auto 1fr auto; height: 100%; padding: 22px 24px 16px; gap: 16px; }
-  header { display: flex; align-items: baseline; gap: 14px; }
-  header h1 { font-size: 26px; font-weight: 700; letter-spacing: .5px; }
-  header p { color: var(--sub); font-size: 14px; }
-  header .upd { margin-left: auto; color: var(--accent); font-size: 13px; cursor: pointer; display: none; }
-  main { display: grid; grid-template-columns: 300px 1fr; gap: 18px; min-height: 0; }
+  .app { display: grid; grid-template-columns: 200px minmax(0, 1fr); height: 100%; overflow: hidden; }
+  .side { background: #0c0d0f; border-right: 1px solid #202126; display: flex; flex-direction: column; min-height: 0; padding-top: 16px; overflow-y: auto; overflow-x: hidden; }
+  .brand { padding: 2px 16px 14px; }
+  .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+  .nav { display: flex; flex-direction: column; gap: 2px; padding: 0 10px; }
+  .nav .gl { color: var(--dim); font-size: 11px; padding: 14px 8px 6px; letter-spacing: .4px; }
+  .nav .it { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 9px; color: var(--sub);
+    cursor: pointer; font-size: 13.5px; position: relative; white-space: nowrap; }
+  .nav .it:hover { background: #17181c; color: var(--text); }
+  .nav .it.on { background: var(--card-hi); color: var(--text); font-weight: 600; }
+  .nav .it.on::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2.5px; border-radius: 2px; background: var(--accent); }
+  .nav .badge { background: var(--accent); color: #fff; border-radius: 9px; font-size: 10.5px; font-weight: 700; padding: 0 5px; min-width: 17px;
+    text-align: center; margin-left: auto; line-height: 17px; }
+  .sfoot { margin-top: auto; border-top: 1px solid #1e1f24; padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .footerline { display: flex; align-items: center; gap: 7px; color: var(--sub); font-size: 12.5px; flex-wrap: wrap; }
+  .footerline .d { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); flex: none; }
+  .footerline .d.on { background: var(--ok); }
+  .footerline select { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; font: inherit; font-size: 12px; max-width: 100%; }
+  .sfoot .acct { color: var(--dim); font-size: 11px; line-height: 1.5; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sfoot .acct .atxt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sfoot .acct .link { flex: none; }
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 18px 22px 16px; }
+  .phead { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 14px; flex: none; }
+  .phead h2 { font-size: 20px; font-weight: 700; letter-spacing: .2px; }
+  .phead p { color: var(--dim); font-size: 12.5px; margin-top: 2px; }
+  .phead .phr { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+  .phead .upd { color: var(--accent); font-size: 13px; cursor: pointer; display: none; }
+  .pbtn { font-size: 12.5px; color: var(--sub); background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 5px 12px; cursor: pointer; white-space: nowrap; }
+  .pbtn:hover { color: var(--text); border-color: var(--sub); }
+  .main > main { flex: 1; min-height: 0; }
+  main { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; min-height: 0; }
   .list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
   .list .src { color: var(--dim); font-size: 12px; margin-bottom: 2px; }
   .item { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 14px; background: var(--card);
@@ -53,7 +78,7 @@
   .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
   .sw.on { background: var(--ok); } .sw.on::after { left: 21px; }
   .sw.sm { width: 36px; height: 21px; } .sw.sm::after { width: 15px; height: 15px; } .sw.sm.on::after { left: 18px; }
-  .inst { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; background: var(--card); border-radius: 12px; padding: 12px 16px; margin-bottom: 8px; }
+  .inst { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; align-items: center; background: var(--card); border-radius: 12px; padding: 12px 16px; margin-bottom: 8px; }
   .inst h4 { font-size: 14.5px; font-weight: 600; } .inst .m { color: var(--sub); font-size: 12px; }
   .days { font-size: 13px; font-weight: 600; text-align: right; min-width: 92px; }
   .days.ok { color: var(--ok); } .days.warn { color: #ff9f0a; } .days.bad { color: var(--accent); }
@@ -62,7 +87,7 @@
   .pilotmsg.run { color: #ff9f0a; } .pilotmsg.ok { color: var(--ok); } .pilotmsg.err { color: var(--accent); }
   .smallbtn { background: transparent; border: 1px solid #3a3b42; color: var(--sub); border-radius: 9px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
   .smallbtn:hover { color: var(--text); border-color: var(--sub); }
-  .detail { background: var(--card); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; min-height: 0; }
+  .detail { background: var(--card); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
   .empty { margin: auto; color: var(--sub); font-size: 16px; }
   .head { display: flex; gap: 16px; align-items: center; }
   .head h2 { font-size: 24px; font-weight: 700; }
@@ -116,20 +141,28 @@
   #smsBox { display: contents; }
   #updMask .dim { color: var(--dim); font-size: 13px; margin: 4px 0; }
   #updMask .err { color: var(--accent); font-size: 13px; margin: 4px 0; }
-  .whatsnew { margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 10px; background: #141518; padding: 9px 12px;
-    display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; min-width: 0; }
+  .whatsnew { margin: 12px 0 6px; border: 1px solid var(--line); border-radius: 10px; background: #141518; padding: 10px 13px 11px;
+    font-size: 13px; cursor: pointer; min-width: 0; }
   .whatsnew:hover { border-color: #3a3b42; background: #17181c; }
+  .whatsnew .wn-top { display: flex; align-items: baseline; gap: 8px; }
   .whatsnew .k { color: var(--dim); flex: none; } .whatsnew.hot .k { color: var(--accent); font-weight: 600; }
   .whatsnew .v { color: var(--text); font-weight: 600; flex: none; }
-  .whatsnew .s { color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
-  .whatsnew .more { color: var(--accent); flex: none; font-size: 12px; }
+  .whatsnew .more { color: var(--accent); flex: none; font-size: 12px; margin-left: auto; }
+  .whatsnew .s { color: var(--sub); font-size: 12.5px; line-height: 1.55; margin-top: 5px; word-break: break-word;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .updlink { color: var(--accent); cursor: pointer; border-bottom: 1px dashed currentColor; }
+  .signline { display: flex; align-items: baseline; gap: 8px; }
+  .signline .t { flex: 1; min-width: 0; }
+  .signline .link { flex: none; }
   .notes { font-size: 13px; line-height: 1.65; color: var(--text); }
   .notes p { margin: 0 0 8px; } .notes p.lead { font-weight: 600; color: var(--text); font-size: 14px; }
   .notes h5 { margin: 10px 0 4px; font-size: 12px; font-weight: 600; color: var(--dim); letter-spacing: .04em; }
   .notes ul { margin: 0 0 6px; padding-left: 1.1em; } .notes li { margin: 3px 0; padding-left: .2em; }
   .notes li::marker { color: var(--accent); } .notes b { font-weight: 600; }
   .updlink { color: var(--accent); cursor: pointer; border-bottom: 1px dashed currentColor; }
+  .signline { display: flex; align-items: baseline; gap: 8px; }
+  .signline .t { flex: 1; min-width: 0; }
+  .signline .link { flex: none; }
   .updnotes { white-space: pre-wrap; font-size: 13px; line-height: 1.6; max-height: 180px; overflow: auto; margin: 10px 0; color: var(--text); }
   .updnotes.notes { white-space: normal; max-height: 60vh; margin-bottom: 0; }
   #updBar { display: block; height: 6px; border-radius: 3px; background: var(--line, #2a2c30); overflow: hidden; margin: 8px 0 4px; }
@@ -161,8 +194,8 @@
   .fbtrack div.on { color: var(--text); } .fbtrack div.on i { background: var(--fbt, #c38bff); border-color: var(--fbt, #c38bff); }
   .fbtrack div.cur { font-weight: 600; } .fbtrack div.cur i { box-shadow: 0 0 0 4px color-mix(in srgb, var(--fbt, #c38bff) 30%, transparent); }
   .fbreply { color: var(--text); font-size: 13px; margin-top: 4px; white-space: pre-line; }
-  .set { display: grid; grid-template-columns: 1fr; gap: 12px; max-width: 760px; }
-  .panel { background: var(--card); border-radius: 14px; padding: 16px 18px; }
+  .set { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 760px; width: 100%; min-width: 0; }
+  .panel { background: var(--card); border-radius: 14px; padding: 16px 18px; min-width: 0; }
   .panel h3 { font-size: 15px; margin-bottom: 4px; } .panel > p { color: var(--sub); font-size: 12.5px; margin-bottom: 10px; }
   .row2 { display: flex; gap: 8px; align-items: center; }
   .row2 input { flex: 1; background: #111214; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
@@ -182,31 +215,92 @@
   .dialog button { border: 0; border-radius: 10px; padding: 9px 20px; font: inherit; font-weight: 600; cursor: pointer; }
   .dialog .ghost { background: transparent; color: var(--sub); }
   .dialog .primary { background: var(--accent); color: #fff; }
+
+  /* 特多 U 盘 */
+  body.server #tab-uts { display: none; }
+  .utsflow { background: #111214; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 12.5px; line-height: 1.85; color: var(--sub); user-select: text; -webkit-user-select: text; }
+  .utshint { font-size: 12.5px; line-height: 1.7; color: var(--dim); margin: 0 0 10px; user-select: text; -webkit-user-select: text; }
+  .utshint code { color: var(--sub); }
+  .utscheck { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13.5px; color: var(--sub); cursor: pointer; } .utscheck input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .utsseg { display: flex; gap: 8px; } .utsseg span { border: 1px solid #3a3b42; border-radius: 9px; padding: 6px 14px; font-size: 13px; cursor: pointer; color: var(--sub); } .utsseg span.on { border-color: var(--accent); color: var(--text); background: #2a1416; }
+  .utsgrid { display: grid; grid-template-columns: 56px 1fr; gap: 8px 10px; align-items: center; font-size: 13.5px; } .utsgrid label { color: var(--sub); }
+  .utsgrid .row2 input { flex: 1; }
+  .utsgrid input { background: #111214; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 13.5px; outline: none; user-select: text; -webkit-user-select: text; }
+  .utsdisk { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; } .utsdisk:first-child { border-top: 0; } .utsdisk .t { flex: 1; min-width: 0; } .utsdisk h4 { font-size: 14px; font-weight: 600; } .utsdisk .m { color: var(--dim); font-size: 12px; }
+  .utsqr { margin-top: 10px; } .utsqr svg { border-radius: 10px; display: block; } .utsqr code { font-size: 11.5px; color: var(--dim); word-break: break-all; user-select: text; -webkit-user-select: text; }
+  .utsfda { background: #1c1611; border: 1px solid #6b4a1f; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.8; color: #e8c98a; user-select: text; -webkit-user-select: text; }
+  .utsfda code { color: #fff; word-break: break-all; }
+  .utslog { margin-top: 8px; font: 11.5px/1.6 ui-monospace, Menlo, monospace; color: var(--dim); white-space: pre-wrap; max-height: 140px; overflow: auto; user-select: text; -webkit-user-select: text; }
+
+  /* 窗口变窄时收缩侧栏/列表/留白（不缩放字号）；最小窗口 800x520 */
+  @media (max-width: 960px) {
+    .app { grid-template-columns: 172px minmax(0, 1fr); }
+    .main { padding: 14px 16px 12px; }
+    main { grid-template-columns: 252px minmax(0, 1fr); gap: 14px; }
+    .detail { padding: 18px; }
+    .brand { padding: 2px 12px 10px; } .nav { padding: 0 8px; }
+    .nav .it { padding: 0 8px; font-size: 13px; }
+    .sfoot { padding: 10px 10px 11px; }
+    .panel { padding: 14px 14px; }
+  }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 156px minmax(0, 1fr); }
+    main { grid-template-columns: 214px minmax(0, 1fr); gap: 12px; }
+    .icon { width: 46px; height: 46px; border-radius: 11px; }
+    .item { gap: 10px; padding: 11px; }
+    .item h3 { font-size: 15px; }
+    .phead h2 { font-size: 18px; }
+    .phead { margin-bottom: 10px; }
+  }
+  @media (max-height: 580px) {
+    .side { padding-top: 10px; }
+    .brand { padding: 0 12px 6px; }
+    .nav .gl { padding: 6px 8px 3px; }
+    .nav .it { height: 26px; }
+    .sfoot { padding: 6px 10px 12px; gap: 3px; }
+    .footerline { font-size: 11.5px; line-height: 1.35; }
+    .sfoot .acct { font-size: 10.5px; line-height: 1.35; }
+    #devtext { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  }
 </style>
 </head>
 <body>
 <div class="app">
-  <header>
-    <h1>一键签</h1>
-    <div class="tabs"><span id="tab-apps" class="on" onclick="showTab('apps')">装 App</span><span id="tab-mine" onclick="showTab('mine')">我的手机<span class="badge" id="minebadge" style="display:none"></span></span><span id="tab-set" onclick="showTab('set')">软件源与证书</span><span id="tab-fb" onclick="showTab('fb')">问题反馈<span class="badge" id="fbbadge" style="display:none"></span></span><span id="tab-nt" onclick="showTab('nt')">通知<span class="badge" id="ntbadge" style="display:none"></span></span></div>
-    <p id="slogan" style="margin-left:6px">用自己的 Apple ID 免费签名，直接装到 iPhone / iPad</p>
-    <span class="upd" id="upd"></span>
-  </header>
+  <aside class="side">
+    <div class="brand"><h1>一键签</h1></div>
+    <nav class="nav">
+      <div class="it on" id="tab-apps" onclick="showTab('apps')">装 App</div>
+      <div class="it" id="tab-mine" onclick="showTab('mine')">我的手机<span class="badge" id="minebadge" style="display:none"></span></div>
+      <div class="it" id="tab-set" onclick="showTab('set')">软件源与证书</div>
+      <div class="gl">工具</div>
+      <div class="it" id="tab-uts" onclick="showTab('uts')">特多 U 盘</div>
+      <div class="it" id="tab-nt" onclick="showTab('nt')">通知<span class="badge" id="ntbadge" style="display:none"></span></div>
+      <div class="it" id="tab-fb" onclick="showTab('fb')">问题反馈<span class="badge" id="fbbadge" style="display:none"></span></div>
+    </nav>
+    <div class="sfoot">
+      <div class="footerline"><span class="d" id="devdot"></span><span id="devtext">正在找手机…</span><select id="devsel" style="display:none"></select><span class="link" id="devfix" style="display:none" onclick="startMux()">启动服务</span></div>
+      <div class="acct" id="acct"></div>
+    </div>
+  </aside>
+  <div class="main">
+  <div class="phead">
+    <div><h2 id="ptitle">装 App</h2><p id="slogan">用自己的 Apple ID 免费签名，直接装到 iPhone / iPad</p></div>
+    <div class="phr">
+      <span class="upd" id="upd"></span>
+      <span class="pbtn" id="pbtn-site" onclick="api().open_url('https://oneduo.app')">官网</span>
+      <span class="pbtn" id="pbtn-gh" onclick="api().open_url('https://github.com/81199000/OneDuo')">GitHub</span>
+    </div>
+  </div>
   <main id="mineview" style="display:none;grid-template-columns:1fr;overflow-y:auto"></main>
   <main id="setview" style="display:none;grid-template-columns:1fr;overflow-y:auto"></main>
   <main id="fbview" style="display:none;grid-template-columns:1fr;overflow-y:auto"></main>
   <main id="ntview" style="display:none;grid-template-columns:1fr;overflow-y:auto"></main>
+  <main id="utsview" style="display:none;grid-template-columns:1fr;overflow-y:auto"></main>
   <main id="appsview">
     <div class="list" id="list"><div class="src">正在读取应用列表…</div></div>
     <div class="detail" id="detail"><div class="empty">← 选一个 App</div></div>
   </main>
-  <footer>
-    <span class="d" id="devdot"></span>
-    <span id="devtext">正在找手机…</span>
-    <select id="devsel" style="display:none"></select>
-    <span class="link" id="devfix" style="display:none" onclick="startMux()">启动服务</span>
-    <span class="acct" id="acct"></span>
-  </footer>
+  </div>
 </div>
 
 <div class="drop" id="drop">松手添加 IPA</div>
@@ -300,7 +394,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const S = { installs: [], pilotOn: true, pilotMsg: null, tab: "apps", apps: [], custom: [], sel: null, devices: [], dev: null, busy: false,
+const S = { installs: [], pilotOn: true, pilotMsg: null, tab: "apps", apps: [], custom: [], sel: null, devices: [], dev: null, busy: false, utsOn: true, accInfo: { accounts: [], current: "", auto: true },
   sources: [], q: "", fold: {}, sign: { mode: "apple_id", certs: [] }, cert: { p12: "", prov: "" } };
 const curCert = () => S.sign.certs.find(c => c.id === S.sign.mode);
 const allApps = () => S.apps.concat(S.custom);
@@ -318,6 +412,9 @@ const NOPHONE_HELP = () => SRV
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 window.onEvent = (ev, d) => {
+  if (ev === "teduo_progress") { UTS.pct = d.value || 0; UTS.pmsg = d.msg || ""; const b = $("utsBar"); if (b) { b.style.display = "block"; if (b.firstElementChild) b.firstElementChild.style.width = Math.round(UTS.pct * 100) + "%"; } const m = $("utsMsg"); if (m) { m.textContent = UTS.pmsg; m.className = "msg"; } return; }
+  if (ev === "teduo_log") { UTS.logs.push(d); if (UTS.logs.length > 200) UTS.logs.shift(); const l = $("utsLog"); if (l) { l.textContent = UTS.logs.slice(-60).join("\n"); l.scrollTop = l.scrollHeight; } return; }
+  if (ev === "teduo_done") { UTS.busy = false; UTS.ok = !!d.ok; UTS.pct = d.ok ? 1 : UTS.pct; UTS.pmsg = (d.ok ? "✓ " : "✗ ") + (d.msg || "") + (d.seconds ? "（" + d.seconds + " 秒）" : ""); utsRender(); if (d.ok) utsQr(); return; }
   if (ev === "catalog") renderList(d);
   else if (ev === "custom") { S.custom = d.apps; if (d.select) { S.sel = d.select; } if (S.sel && !allApps().find(a => a.id === S.sel)) S.sel = null; renderList(); if (!S.busy) { S.sel ? renderDetail() : ($("detail").innerHTML = '<div class="empty">← 选一个 App</div>'); } if (d.select) toast("已添加，点「一键安装」签名装到手机"); }
   else if (ev === "toast") toast(d);
@@ -326,6 +423,7 @@ window.onEvent = (ev, d) => {
   else if (ev === "fb_error") { FB.sending = false; FB.step = ""; renderFb(); toast("没提交成功：" + d); }
   else if (ev === "refreshed") { S.refreshing = false; renderList(); toast(d); }
   else if (ev === "installs") { S.installs = d.items; S.pilotOn = d.enabled; renderMine(); }
+  else if (ev === "accounts") { S.accInfo = d; renderSet(); }
   else if (ev === "pilot") { S.pilotMsg = d; renderMine(); if (d.state !== "run") toast(d.text); }
   else if (ev === "catalog_error") $("list").innerHTML = `<div class="src" style="color:var(--accent)">应用列表加载失败：${esc(d)}</div>`;
   else if (ev === "app_version") { const a = S.apps.find(a => a.id === d.id); if (a) { if (!d.icon) delete d.icon; Object.assign(a, d); } scheduleList(); if (S.sel === d.id && !S.busy) renderDetail(); }
@@ -402,17 +500,32 @@ function doRefresh() {
   S.refreshing = true; renderList(); api().refresh();
 }
 
+const TAB_META = {
+  apps: ["装 App", null],
+  mine: ["我的手机", "到期时间、自动续签和已装的 App"],
+  set: ["软件源与证书", "软件源、签名证书和功能开关"],
+  fb: ["问题反馈", "遇到问题、想加功能，直接说"],
+  nt: ["通知", "公告和一键签的新版本消息"],
+  uts: ["特多 U 盘", "特斯拉 2026.26.300.12 车机 root 触发盘"]
+};
 function showTab(t) {
+  if (t === "uts" && S.utsOn === false) t = "apps";
   S.tab = t;
-  for (const k of ["apps", "mine", "set", "fb", "nt"]) $("tab-" + k).className = t === k ? "on" : "";
+  for (const k of ["apps", "mine", "set", "fb", "nt", "uts"]) $("tab-" + k).className = "it" + (t === k ? " on" : "");
   $("ntview").style.display = t === "nt" ? "block" : "none";
   if (t === "nt") ntLoad();
+  $("utsview").style.display = t === "uts" ? "block" : "none";
+  if (t === "uts") utsInit();
   $("fbview").style.display = t === "fb" ? "block" : "none";
   if (t === "fb") { FB.opened = FB.opened || Date.now(); fbLoad(); }
   $("appsview").style.display = t === "apps" ? "grid" : "none";
   $("mineview").style.display = t === "mine" ? "block" : "none";
   $("setview").style.display = t === "set" ? "block" : "none";
-  $("slogan").style.display = t === "apps" ? "" : "none";
+  $("ptitle").textContent = TAB_META[t][0];
+  setSlogan();
+  const home = t === "apps";
+  $("pbtn-site").style.display = home ? "" : "none";
+  $("pbtn-gh").style.display = home ? "" : "none";
   renderMine(); renderSet(); renderFb();
 }
 
@@ -434,7 +547,7 @@ function renderMine() {
       ? ` · <span style="color:var(--accent)">有新版 v${esc(i.latest)}</span>${hasNotes ? ` <span class="updlink" onclick="showNotes('${esc(i.app_id)}')">看更新内容</span>` : ""}` : "";
     return `<div class="inst">
       <div><h4>${esc(i.name)} <span class="m">v${esc(i.version)}${upd}</span>${i.sign_mode === "cert" ? '<span class="tag">证书</span>' : ""}</h4>
-        <div class="m">${esc(i.device)} · ${new Date(i.expires_at * 1000).toLocaleString("zh-CN", {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"})} 到期${i.running ? " · <span style='color:#ff9f0a'>正在续签…</span>" : ""}</div></div>
+        <div class="m">${esc(i.device)}${i.account ? " · " + esc(i.account) : ""} · ${new Date(i.expires_at * 1000).toLocaleString("zh-CN", {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"})} 到期${i.running ? " · <span style='color:#ff9f0a'>正在续签…</span>" : ""}</div></div>
       <div class="days ${dc}">${dt}</div>
       <div style="display:flex;align-items:center;gap:8px" title="自动续签和更新"><span class="m">自动</span><span class="sw sm ${i.auto ? "on" : ""}" onclick="api().set_auto('${i.key}', ${!i.auto})"></span>
         <span class="link" style="font-size:12px;color:var(--dim)" onclick="if(confirm('不再管理这个 App？（不会从手机上删除）')) api().forget_install('${i.key}')">移除</span></div>
@@ -705,11 +818,28 @@ function renderSet() {
       <button class="smallbtn" onclick="if(confirm('删除这张证书？')) api().remove_cert('${c.id}').then(d => { S.sign = d; renderSet(); })">删除</button></div>`;
   };
   const dev = S.dev ? `当前手机「${esc(S.dev.name)}」UDID：<span style="-webkit-user-select:text;user-select:text;color:var(--sub)">${esc(S.dev.udid)}</span>（找证书提供方加设备时发这个）` : "连上手机后这里会显示它的 UDID";
+  const ai = S.accInfo || { accounts: [], current: "", auto: true };
+  const accRows = ai.accounts.map(x => `
+    <div class="srow"><div class="t"><h4>${esc(x.email)} ${x.email === ai.current ? '<span class="tag">当前</span>' : ""}</h4>
+      <div class="m">已用 ${x.used} / ${x.limit} 个 App 名额${x.email === ai.current && ai.auto ? " · 自动分配会优先用它" : ""}</div></div>
+      ${x.email === ai.current ? "" : `<button class="smallbtn" onclick="switchAcct('${esc(x.email)}')">切到这个</button>`}
+      <button class="smallbtn" onclick="if(confirm('退出 ${esc(x.email)}？用它签的 App 到期后不会再自动续签。')) api().logout_account('${esc(x.email)}')">退出</button></div>`).join("");
   $("setview").innerHTML = `<div class="set">
+    <div class="panel"><h3>Apple ID 账号</h3>
+      <p>一个免费 Apple ID 同时只能装 3 个 App。登录多个账号后，装 App 时可以自动换到还有名额的账号，也可以在这里手动切。</p>
+      ${accRows || '<div class="note" style="padding:4px 0">还没登录 Apple ID。</div>'}
+      <div class="srow" style="margin-top:6px"><div class="t"><h4>自动分配账号</h4>
+        <div class="m">开：装 App / 续签时自动挑一个还有名额的账号（原来用哪个账号签的，续签还用它）；关：只用上面标「当前」的账号</div></div>
+        <span class="sw ${ai.auto ? "on" : ""}" onclick="api().set_account_auto(${!ai.auto})"></span></div>
+      <div style="margin-top:10px"><button class="smallbtn" onclick="api().add_account()">＋ 登录新账号</button>
+        <span class="m" style="color:var(--dim);font-size:12px;margin-left:8px">登录弹窗里填另一个 Apple ID 的邮箱和密码</span></div></div>
     <div class="panel"><h3>软件源</h3><p>和全能签的「软件源」一样：填源地址，源里的 App 会出现在「装 App」里，点一键安装就自动下载、签名、装上；装过的 App 有新版本会自动更新。</p>
       <div class="row2"><input id="srcUrl" placeholder="粘贴软件源地址，例如 https://xxx.com/source.json" spellcheck="false" onkeydown="if(event.key==='Enter')addSource()">
         <button class="go" style="padding:9px 18px;font-size:14px" onclick="addSource()" ${S.addingSource ? "disabled" : ""}>${S.addingSource ? "读取中…" : "添加"}</button></div>
       <div style="margin-top:8px">${src}</div></div>
+    <div class="panel"><h3>功能开关</h3><p>用不到的功能可以关掉，左栏就不显示它；需要时在这里再打开。</p>
+      <div class="srow"><div class="t"><h4>特多 U 盘</h4><div class="m">特斯拉车机 root 触发盘的制作入口</div></div>
+        <span class="sw ${S.utsOn === false ? "" : "on"}" onclick="setUtsTab(${S.utsOn === false})"></span></div></div>
     <div class="panel"><h3>签名方式</h3><p>默认用免费 Apple ID。有证书（.p12 + 描述文件）可以导入，用证书签不需要登录 Apple ID，App 跟着证书到期（一般一年），也没有同时 3 个的限制。</p>
       <div class="srow"><span class="radio ${S.sign.mode === "apple_id" ? "on" : ""}" onclick="setMode('apple_id')"></span>
         <div class="t" onclick="setMode('apple_id')" style="cursor:pointer"><h4>免费 Apple ID</h4><div class="m">每 7 天自动续签 · 同时最多 3 个 App · 每 7 天最多 10 个 App ID</div></div></div>
@@ -718,11 +848,27 @@ function renderSet() {
   </div>`;
 }
 
+function switchAcct(email) {
+  api().switch_account(email).then(r => { if (r && r.msg) toast(r.msg); api().acc_info().then(d => { S.accInfo = d; renderSet(); }); });
+}
 function addSource() {
   const u = ($("srcUrl").value || "").trim(); if (!u || S.addingSource) return;
   S.addingSource = true; renderSet(); api().add_source(u);
 }
-function setSlogan() { $("slogan").textContent = curCert() ? "用导入的证书签名，直接装到 iPhone / iPad" : "用自己的 Apple ID 免费签名，直接装到 iPhone / iPad"; }
+function setSlogan() {
+  const sub = (TAB_META[S.tab] || TAB_META.apps)[1];
+  $("slogan").textContent = sub || (curCert() ? "用导入的证书签名，直接装到 iPhone / iPad" : "用自己的 Apple ID 免费签名，直接装到 iPhone / iPad");
+}
+function applyUtsTab() {
+  $("tab-uts").style.display = S.utsOn === false ? "none" : "";
+  if (S.utsOn === false && S.tab === "uts") showTab("apps");
+}
+function setUtsTab(on) {
+  api().set_ui_pref("uts", !!on).then(p => {
+    S.utsOn = p.uts !== false; applyUtsTab(); renderSet();
+    toast(on ? "已打开「特多 U 盘」" : "已隐藏「特多 U 盘」，需要时在这里再打开");
+  });
+}
 function setMode(m) { api().set_sign_mode(m).then(d => { S.sign = d; setSlogan(); renderSet(); if (S.sel && !S.busy) renderDetail(); }); }
 function openCert() { S.cert = { p12: "", prov: "" }; $("certPw").value = ""; $("certErr").textContent = "";
   $("certP12").textContent = "点这里选择 .p12 文件"; $("certP12").className = "filebtn";
@@ -785,8 +931,8 @@ function whatsNewHTML(a, hasUpd) {
   const first = String(a.notes).split("\n").map(x => x.trim()).find(Boolean) || "";
   const sum = first.replace(/^#+\s*/, "").replace(/\*\*/g, "").replace(new RegExp("^" + a.name + "\\s*v?" + (a.version || "").replace(/\./g, "\\.") + "\\s*[·:：-]?\\s*", "i"), "");
   return `<div class="whatsnew ${hasUpd ? "hot" : ""}" onclick="showNotes('${esc(a.id)}')" title="查看更新内容">
-    <span class="k">${hasUpd ? "有新版" : "更新内容"}</span><span class="v">v${esc(a.version)}</span>
-    <span class="s">${esc(sum)}</span><span class="more">查看 ›</span></div>`;
+    <div class="wn-top"><span class="k">${hasUpd ? "有新版" : "更新内容"}</span><span class="v">v${esc(a.version)}</span><span class="more">查看 ›</span></div>
+    <div class="s">${esc(sum)}</div></div>`;
 }
 function showNotes(appId) {
   const a = allApps().find(x => x.id === appId); if (!a || !a.notes) return;
@@ -810,7 +956,7 @@ function renderDetail() {
     <div class="dbody">
     <div class="desc" style="max-height:110px;overflow:auto;white-space:pre-line">${a.custom ? "包名 " + esc(a.bundle_id) + "\n免费 Apple ID 签名后包名会加上你的团队后缀，跟原版 App 并存。" : esc(a.description)}</div>
     ${whatsNewHTML(a, S.installs.some(i => i.app_id === a.id && i.latest && i.version && i.latest !== i.version))}
-    <div class="note" style="margin-bottom:4px">签名方式：${curCert() ? "证书 · " + esc(curCert().team_name || curCert().name) : "免费 Apple ID（7 天，最多 3 个 App）"} <span class="link" onclick="showTab('set')">更换</span></div>
+    <div class="note signline" style="margin-bottom:4px"><span class="t">签名：${curCert() ? "证书 · " + esc(curCert().team_name || curCert().name) : "免费 Apple ID（7 天，最多 3 个）"}</span><span class="link" onclick="showTab('set')">更换</span></div>
     <ul class="steps">${steps().map(([k,t]) => `<li id="st-${k}"><span class="dot"></span><span>${t}</span><span class="note"></span></li>`).join("")}</ul>
     <div class="bar"><i></i></div>
     <div class="msg" id="msg"></div>
@@ -951,10 +1097,11 @@ async function pollDevices() {
     $("devtext").textContent = S.dev ? (list.length > 1 ? "安装到：" : `已连接：${S.dev.name}（${S.dev.via === "USB" ? "数据线" : "Wi‑Fi"}）`)
                                      : S.devIssue ? S.devIssue.short : NOPHONE();
     if (S.sel && !S.busy) setStep("device", S.dev ? "ok" : "", S.dev ? S.dev.name : "");
-    const acc = await api().accounts();
-    const c = curCert();
-    $("acct").innerHTML = c ? `证书签名：${esc(c.team_name || c.name)} <span class="link" style="margin-left:6px" onclick="showTab('set')">更换</span>`
-      : acc.length ? `Apple ID：${esc(acc[0])} <span class="link" style="margin-left:6px" onclick="doLogout()">退出</span>` : "";
+    const c = curCert(), ai = S.accInfo || { accounts: [] };
+    const curA = ai.accounts.find(x => x.email === ai.current) || ai.accounts[0];
+    $("acct").innerHTML = c ? `<span class="atxt">证书签名：${esc(c.team_name || c.name)}</span><span class="link" onclick="showTab('set')">更换</span>`
+      : curA ? `<span class="atxt" title="Apple ID：${esc(curA.email)}（已用 ${curA.used}/${curA.limit} 个 App 名额）">${esc(curA.email)}</span><span class="link" onclick="showTab('set')">切换</span>`
+      : `<span class="atxt">还没登录 Apple ID</span><span class="link" onclick="showTab('set')">去登录</span>`;
   } catch (e) {}
   setTimeout(pollDevices, 2500);
 }
@@ -974,6 +1121,8 @@ window.addEventListener("pywebviewready", async () => {
   api().installs().then(d => { S.installs = d.items; S.pilotOn = d.enabled; renderMine(); });
   api().autostart().then(v => { S.autostart = v; renderMine(); });
   api().sign_modes().then(d => { S.sign = d; setSlogan(); renderSet(); });
+  api().ui_prefs().then(p => { S.utsOn = p.uts !== false; applyUtsTab(); renderSet(); });
+  api().acc_info().then(d => { S.accInfo = d; renderSet(); });
   // 更新失败重开进来的：弹原因提示，引导用户点系统弹窗的「是」
   try { if (await api().update_failed()) toast("更新没装上：可能你在系统弹窗「是否允许更改」时点了「否」。\n\n请再点一次「立即更新」，弹窗出来时点「是」。"); } catch (e) {}
   setTimeout(() => api().fb_list && api().fb_list(true).then(r => { FB.list = r; fbBadge(); }).catch(() => {}), 8000);
@@ -988,6 +1137,135 @@ window.addEventListener("pywebviewready", async () => {
     }, 1000);
   }
 });
+
+// ---------------- 特多 U 盘（特斯拉车机 root 触发盘）
+const UTS = { loaded: false, busy: false, ok: null, disks: [], disk: null, chip: "amd", fsd: true, token: "", name: "我的车", base: "", pct: 0, pmsg: "", logs: [], qrSvg: "", qrText: "", fda: null };
+
+function utsInit() {
+  if (!UTS.loaded) {
+    UTS.loaded = true;
+    utsRender();
+    api().teduo_token().then(t => { if (!UTS.token) { UTS.token = t; const el = $("utsToken"); if (el) el.value = t; } });
+    utsCheckFda();
+    utsRefresh();
+  } else utsRender();
+}
+
+function utsCheckFda() {
+  api().teduo_fda().then(r => { UTS.fda = r || null; utsRender(); }).catch(() => {});
+}
+function utsOpenFda() {
+  api().teduo_open_fda().then(() => toast("已打开 系统设置 → 完全磁盘访问权限，按提示添加并打开开关"));
+}
+async function utsRefresh() {
+  try {
+    const st = await api().teduo_state();
+    UTS.disks = st.disks || [];
+    if (!UTS.disks.find(d => d.id === UTS.disk)) UTS.disk = UTS.disks.length ? UTS.disks[0].id : null;
+  } catch (e) { UTS.disks = []; UTS.disk = null; }
+  utsRender();
+}
+
+function utsRender() {
+  if (S.tab !== "uts") return;
+  const d = UTS.disks.find(x => x.id === UTS.disk);
+  const disks = UTS.disks.length ? UTS.disks.map(x => `
+    <div class="utsdisk" onclick="UTS.disk='${esc(x.id)}';utsRender()">
+      <span class="radio ${x.id === UTS.disk ? "on" : ""}"></span>
+      <div class="t"><h4>${esc(x.name)}</h4><div class="m">${x.size_gb} GB · ${esc(x.bus) || "USB"} ${x.status ? "· " + esc(x.status) : ""}</div></div>
+    </div>`).join("") : '<div class="note" style="padding:6px 0">没检测到 U 盘：插上 U 盘后点「刷新」</div>';
+  const chips = (window.__utsChips || [["amd", "AMD（Ryzen）"], ["atom", "Atom（Intel MCU2）"]]).map(([id, label]) =>
+    `<span class="${UTS.chip === id ? "on" : ""}" onclick="UTS.chip='${id}';utsRender()">${esc(label)}</span>`).join("");
+  const qr = UTS.qrSvg ? `<div class="utsqr">${UTS.qrSvg}<code>${esc(UTS.qrText)}</code></div>` : "";
+  $("utsview").innerHTML = `<div class="set">
+    <div class="panel">
+      <h3>特多 U 盘 · 特斯拉车机 root</h3>
+      <p>做一支 128MiB 的触发 U 盘，给 2026.26.300.12 车机做 root 并装好 <b>PlaidBox 商店 · 控制接口 car-agent${UTS.fsd ? " · FSD 解锁" : ""}</b>。U 盘会被整盘清空，请用专用盘。</p>
+      <div class="utsflow">
+        <b>操作流程</b><br>
+        ① 插上 U 盘，在第 1 步选中它　② 第 2 步选车机芯片（要不要一起解锁 FSD）<br>
+        ③ 第 3 步点「写入 U 盘」，等 1–2 分钟写完　④ 拔下 U 盘 → 插到<b>车机手套箱 USB 口</b>，挂 P 档等 30–60 秒（车机会自动 root 并装好，<b>U 盘不用插回电脑</b>）<br>
+        ⑤ 车机连上网络后，在<b>车机屏幕的 Wi-Fi 设置里看车机 IP</b>，填到第 4 步「地址」（或填你的隧道/Tailscale 地址）→ 用「特多」App 扫第 4 步二维码 → 自动加车并连接
+      </div>
+    </div>
+    <div class="panel">
+      <h3>1 · 选择 U 盘</h3>
+      ${disks}
+      <div style="margin-top:8px"><button class="smallbtn" onclick="utsRefresh()">刷新</button></div>
+    </div>
+    <div class="panel">
+      <h3>2 · 车机芯片</h3>
+      <div class="utsseg">${chips}</div>
+      <label class="utscheck"><input type="checkbox" ${UTS.fsd ? "checked" : ""} onchange="UTS.fsd=this.checked;utsRender()"> 同时解锁 FSD（原车已有正版 FSD 可取消，只做 root + 控制接口 + 商店）</label>
+    </div>
+    <div class="panel">
+      <h3>3 · 写入 U 盘</h3>
+      ${(UTS.fda && UTS.fda.mac && !UTS.fda.granted) ? `<div class="utsfda"><b>需要先开「完全磁盘访问权限」</b>（macOS 写 U 盘必需，输管理员密码也不行）<br>
+        1. 点「打开系统设置」→ 隐私与安全性 → 完全磁盘访问权限<br>
+        2. 点列表左下角 <b>＋</b>，选中 <code>${esc(UTS.fda.app || "")}</code><br>
+        3. 打开它的开关（会要指纹/密码）<br>
+        4. 回来点「重新检测」（还不行就重启一次一键签）<br>
+        <span class="row2" style="margin-top:8px"><button class="smallbtn" onclick="utsOpenFda()">打开系统设置</button><button class="smallbtn" onclick="utsCheckFda()">重新检测</button></span></div>` : ""}
+      <button class="go" id="utsGo" ${(!UTS.disk || UTS.busy || (UTS.fda && UTS.fda.mac && !UTS.fda.granted)) ? "disabled" : ""} onclick="utsWrite()">${UTS.busy ? "写入中…" : "写入 U 盘"}</button>
+      <div class="bar" id="utsBar" style="${UTS.pct ? "display:block" : ""}"><div style="width:${Math.round((UTS.pct || 0) * 100)}%"></div></div>
+      <div class="msg ${UTS.ok === true ? "ok" : (UTS.ok === false ? "err" : "")}" id="utsMsg">${esc(UTS.pmsg)}</div>
+      <div class="utslog" id="utsLog">${esc((UTS.logs || []).slice(-60).join("\n"))}</div>
+    </div>
+    <div class="panel">
+      <h3>4 · 车辆信息（可选：写好后用「特多」App 扫码，自动把这辆车填进 App）</h3>
+      <p class="utshint">扫码会把下面三个值一起带进「特多」App（不用在手机上打字）：<b>名称 + 地址 + Token</b>。其中——<br>
+      · <b>Token</b>：已经写进 U 盘了，车机装好就用这个口令，所以扫码后鉴权直接通过 ✅<br>
+      · <b>名称</b>：App 里显示的车名，随便填 ✅<br>
+      · <b>地址</b>：这个不能自动知道，要你自己填对 ⚠️ —— 车机装好后，在<b>车机屏幕 → Wi-Fi 设置里看车机的 IP</b>，手机和车机同一个 Wi-Fi 就填 <code>http://车机IP:8899</code>；有隧道/Tailscale 就填那个。<b>先留空 / 填错也没关系：扫完码车会加进 App，之后在 App 里把地址补上或改掉即可（不用重新写 U 盘）</b>。</p>
+      <div class="utsgrid">
+        <label>名称</label><input id="utsName" value="${esc(UTS.name)}" oninput="UTS.name=this.value" spellcheck="false" autocomplete="off">
+        <label>地址</label><input id="utsBase" value="${esc(UTS.base)}" placeholder="http://车机IP:8899（车机 Wi-Fi 设置里看 IP）或有隧道/Tailscale 填那个，可留空" oninput="UTS.base=this.value" spellcheck="false" autocomplete="off">
+        <label>Token</label><div class="row2"><input id="utsToken" value="${esc(UTS.token)}" oninput="UTS.token=this.value" spellcheck="false" autocomplete="off"><button class="smallbtn" onclick="utsRandom()">随机</button></div>
+      </div>
+      <div style="margin-top:10px" class="row2"><button class="smallbtn" onclick="utsQr()">生成二维码</button></div>
+      ${qr}
+    </div>
+  </div>`;
+}
+
+async function utsRandom() {
+  UTS.token = await api().teduo_token();
+  const el = $("utsToken"); if (el) el.value = UTS.token;
+  UTS.qrSvg = ""; utsRender();
+}
+
+function utsConnectText() {
+  const n = (UTS.name || "").trim() || "我的车";
+  const b = (UTS.base || "").trim();
+  const t = (UTS.token || "").trim();
+  let s = "teduo://connect?name=" + encodeURIComponent(n);
+  if (b) s += "&base=" + encodeURIComponent(b);
+  if (t) s += "&token=" + encodeURIComponent(t);
+  return s;
+}
+
+async function utsQr() {
+  UTS.qrText = utsConnectText();
+  const r = await api().teduo_qr(UTS.qrText);
+  if (r && r.ok) { UTS.qrSvg = r.svg; utsRender(); } else toast((r && r.msg) || "二维码生成失败");
+}
+
+function utsWrite() {
+  const d = UTS.disks.find(x => x.id === UTS.disk);
+  if (!d) { toast("先插 U 盘并刷新"); return; }
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test((UTS.token || "").trim())) { toast("Token 需要 8–64 位字母/数字/_/-"); return; }
+  if (!confirm(`把 ${d.name}（${d.size_gb} GB）整盘写成特多触发盘？\n\nU 盘里原来的数据会全部清空，且不可恢复。`)) return;
+  UTS.logs = []; UTS.pct = 0.01; UTS.pmsg = "准备镜像…"; UTS.ok = null; UTS.qrSvg = "";
+  api().teduo_write(UTS.disk, UTS.chip, (UTS.token || "").trim(), UTS.fsd).then(r => {
+    if (r && r.ok) { UTS.busy = true; utsRender(); }
+    else {
+      toast((r && r.msg) || "没开始写盘");
+      if (r && r.need_fda) { UTS.fda = Object.assign({ mac: true, granted: false }, UTS.fda || {}); UTS.fda.granted = false; utsRender(); utsOpenFda(); }
+    }
+  });
+}
+
+api && 0;
 </script>
 </body>
 </html>

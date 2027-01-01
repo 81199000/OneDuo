@@ -51,8 +51,8 @@ def _save(d: dict) -> None:
     tmp.replace(_path())
 
 
-def record(udid: str, device: str, app: core.AppEntry, sign_mode: str = certs.APPLE_ID) -> None:
-    """装成功后调：记下用什么签的、哪天到期（Apple ID = 签名时间 + 7 天；证书 = 证书 / 描述文件到期日）"""
+def record(udid: str, device: str, app: core.AppEntry, sign_mode: str = certs.APPLE_ID, account: str = "") -> None:
+    """装成功后调：记下用什么签的、哪个账号、哪天到期（Apple ID = 签名时间 + 7 天；证书 = 证书 / 描述文件到期日）"""
     now = time.time()
     exp = now + SIGN_VALID
     if sign_mode != certs.APPLE_ID:
@@ -62,12 +62,22 @@ def record(udid: str, device: str, app: core.AppEntry, sign_mode: str = certs.AP
         d = load()
         key = f"{udid}|{app.id}"
         old = d.get(key, {})
-        d[key] = {"udid": udid, "device": device, "app_id": app.id, "name": app.name,
-                  "version": app.latest_version or "", "custom": bool(app.local_path),
-                  "source_id": app.source_id, "sign_mode": sign_mode,
-                  "signed_at": now, "expires_at": exp,
-                  "auto": old.get("auto", True), "last_error": "", "last_try": now}
+        rec = {"udid": udid, "device": device, "app_id": app.id, "name": app.name,
+               "version": app.latest_version or "", "custom": bool(app.local_path),
+               "source_id": app.source_id, "sign_mode": sign_mode,
+               "signed_at": now, "expires_at": exp,
+               "auto": old.get("auto", True), "last_error": "", "last_try": now}
+        acct = account or old.get("account", "")
+        if acct:
+            rec["account"] = acct
+        d[key] = rec
         _save(d)
+
+
+def account_of(udid: str, app_id: str) -> str:
+    """这个 App 上次用哪个 Apple ID 签的（没有记录 / 不是 Apple ID 签的 → 空）"""
+    r = load().get(f"{udid}|{app_id}")
+    return (r or {}).get("account", "") if r and r.get("sign_mode", certs.APPLE_ID) == certs.APPLE_ID else ""
 
 
 def set_auto(key: str, on: bool) -> None:
@@ -229,13 +239,18 @@ class Autopilot:
                     # 证书模式到期 = 证书 / 描述文件本身到期，重签也续不了命，只能换证书
                     raise core.SignError("证书快到期了，导入新证书后重新装一次")
             else:
+                from . import accounts as accts_mod
                 if not core.saved_accounts():
                     raise core.SignError("还没登录 Apple ID")
+                acct = accts_mod.choose(rec.get("account"))
+                if not acct:
+                    raise core.SignError(f"所有 Apple ID 的 {accts_mod.LIMIT} 个 App 名额都满了：再加一个账号，或在「我的手机」里移除不用自动续签的 App")
+                accts_mod.switch(acct)
                 state = core.session_state()
                 if state == "offline":
                     raise core.SignError(core.SESSION_WHY[0] + "，半小时后会自动再试")
                 if state != "ok":
-                    raise core.SignError("Apple ID 登录已失效：打开一键签，重新点一次「安装」，按提示登录后就会恢复自动续签")
+                    raise core.SignError(f"Apple ID {acct} 登录已失效：打开一键签，在「软件源与证书」里重新登录这个账号后就会恢复自动续签")
             if a.local_path:
                 ipa = Path(a.local_path)
                 if not ipa.exists():
@@ -246,7 +261,7 @@ class Autopilot:
                 certs.sign_and_install(cert, ipa, dev.udid, lambda line: None)
             else:
                 core.sign_and_install(ipa, dev.udid, lambda line: None)
-            record(dev.udid, dev.name, a, mode)
+            record(dev.udid, dev.name, a, mode, account=(acct if mode == certs.APPLE_ID else ""))
             log.info("autopilot done %s", label)
             self.on_event("renew_done", info)
         except Exception as e:  # noqa: BLE001

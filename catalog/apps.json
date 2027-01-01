@@ -68,6 +68,21 @@
       ]
     },
     {
+      "id": "teduo",
+      "name": "特多",
+      "subtitle": "特斯拉车机远程控制（需 root）",
+      "description": "特斯拉 Intel Atom (MCU2) / AMD Ryzen 车机 root 后的远程控制 App：扫码加车，车机功能开关（FSD 控制、一键召唤、摄像头、剧院视频、禁止 OTA 更新等），安装车机 App。",
+      "bundle_id": "me.rrmm.teslaconsole",
+      "icon": "icons/teduo.png",
+      "repo": "",
+      "asset_pattern": "Teduo-*-unsigned.ipa",
+      "min_ios": "26.0",
+      "homepage": "https://oneduo.app/",
+      "sources": [
+        "https://dl.oneduo.app/teduo/teduo.json"
+      ]
+    },
+    {
       "id": "forceduo",
       "name": "Force Duo",
       "subtitle": "强制旧 SDK App 以 iPhone Duo 全屏运行",
