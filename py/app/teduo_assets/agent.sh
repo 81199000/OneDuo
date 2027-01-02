@@ -25,6 +25,12 @@ if [ -n "$TOK" ]; then
   printf '%s\n' "$TOK" > "$W/remote/token"
   echo "$(date) [agent] token from sector" >> "$LOG"
 fi
+# 可选：opts 扇区（LBA 131583，512B 明文：MODE=full;APPS="...";ADDSOURCE=1;FSD=1）—— 安卓制作器写入
+OPTS=$(dd if="$D" bs=512 skip=131583 count=1 2>/dev/null | tr -d '\0')
+if [ -n "$OPTS" ]; then
+  printf '%s\n' "$OPTS" > "$W/opts"
+  echo "$(date) [agent] opts from sector: $OPTS" >> "$LOG"
+fi
 if [ -f "$W/bootstrap.sh" ]; then
   chmod 755 "$W/bootstrap.sh" 2>/dev/null
   setsid /bin/sh "$W/bootstrap.sh" >/dev/null 2>&1 </dev/null &
