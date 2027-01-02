@@ -2,22 +2,22 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.11",
-    "notes": "一键签 0.3.11：① 全新左侧栏界面：装 App / 我的手机 / 软件源与证书 / 工具 分组更清楚，首页直达官网和 GitHub。② 新增「特多 U 盘」——在「工具」里做特斯拉车机 root U 盘（选芯片、可选 FSD 解锁、自动检查权限、写入后回读校验）；③「装 App」里新增 特多（特斯拉车机控制）。④ 支持多个 Apple ID 账号：每个免费账号 3 个 App 名额，可自动分配也可手动切换，支持多账号自动续签。⑤ 详情页「更新内容」「签名方式」排版不再挤；窗口最小 800×520，变窄自动重排，不再遮挡。项目 github.com/81199000/OneDuo，作者抖音「無為」（抖音号 102071606）。",
+    "latest": "0.3.12",
+    "notes": "一键签 0.3.12：① 特多 U 盘内置 PlaidBox 升级到 v2.10.2（修 Intel Atom MCU2 锁车息屏无法休眠、亮屏秒醒、多层挂载等问题）；② 内置车机 agent 升级：新增 7 组车机功能开关（FSD/召唤/驾驶模式/摄像头+实时画面/剧场/屏蔽 OTA/副驾出风）、车机截屏、APE 智驾授权状态、DataValue 读写、工程/服务模式接口，以及 /where 本机地址页（车机浏览器打开 http://127.0.0.1:8899/where 直接看 IP）。② 安装后的新用户不需要再手动升级 PlaidBox。",
     "download": {
       "github": "https://oneduo.app/#download",
       "site": "https://oneduo.app/#download"
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.11-macos-universal.zip",
-        "size": 37994333,
-        "sha256": "ea9d5afe6eedc25ecad3bf435392e11c1251f6d1e79528fa9e915f54e32b0834"
+        "name": "OneDuo-0.3.12-macos-universal.zip",
+        "size": 39192473,
+        "sha256": "0e11884b5d65da8f48e2da0d5eef6f1f806e4b86f418706e327cecba01b01eb1"
       },
       "windows": {
-        "name": "OneDuo-0.3.11-windows-x64-setup.exe",
-        "size": 58240721,
-        "sha256": "1dea9aa85799c8e585d40f2c8c167e39c0c83a8d34701a6849a25ba6c8d1c05b"
+        "name": "OneDuo-0.3.12-windows-x64-setup.exe",
+        "size": 59378339,
+        "sha256": "88c30b215ac83bcaca36b571a392b7ebcb190fc6c59f65c23f1d453ab1aa6d18"
       }
     }
   },
