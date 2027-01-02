@@ -1139,7 +1139,8 @@ window.addEventListener("pywebviewready", async () => {
 });
 
 // ---------------- 特多 U 盘（特斯拉车机 root 触发盘）
-const UTS = { loaded: false, busy: false, ok: null, disks: [], disk: null, chip: "amd", fw: "300.12", fws: [], fsd: true, token: "", name: "我的车", base: "", pct: 0, pmsg: "", logs: [], qrSvg: "", qrText: "", fda: null };
+const UTS = { loaded: false, busy: false, ok: null, disks: [], disk: null, chip: "amd", fw: "300.12", fws: [], fsd: true, mode: "full", apps: { "teduo.car": true, "guoduo.video": true, "yinduo.music": true }, token: "", name: "我的车", base: "", pct: 0, pmsg: "", logs: [], qrSvg: "", qrText: "", fda: null };
+const UTS_APPS = [["teduo.car", "特多车机版"], ["guoduo.video", "果多"], ["yinduo.music", "音多"]];
 
 function utsInit() {
   if (!UTS.loaded) {
@@ -1185,15 +1186,17 @@ function utsRender() {
   if (!fwList.find(f => f.id === UTS.fw)) UTS.fw = fwList.length ? fwList[0].id : "300.12";
   const fwCur = fwAll.find(f => f.id === UTS.fw) || { id: "300.12", fsd: true };
   const fwCanFsd = !!fwCur.fsd;
+  const isRoot = UTS.mode === "root";
+  const appChecks = UTS_APPS.map(([k, label]) => `<label class="utscheck"><input type="checkbox" ${UTS.apps[k] ? "checked" : ""} ${isRoot ? "disabled" : ""} onchange="UTS.apps['${k}']=this.checked;utsRender()"> ${label}</label>`).join("　");
   const fwbtns = fwList.map(f => `<span class="${UTS.fw === f.id ? "on" : ""}" onclick="UTS.fw='${esc(f.id)}';utsRender()">${esc(f.label)}</span>`).join("");
   const qr = UTS.qrSvg ? `<div class="utsqr">${UTS.qrSvg}<code>${esc(UTS.qrText)}</code></div>` : "";
   $("utsview").innerHTML = `<div class="set">
     <div class="panel">
       <h3>特多 U 盘 · 特斯拉车机 root</h3>
-      <p>做一支 128MiB 的触发 U 盘，给特斯拉车机做 root 并装好 <b>PlaidBox 商店 · 控制接口 car-agent · 特多车机版 App${(fwCanFsd && UTS.fsd) ? " · FSD 解锁" : ""}</b>。U 盘会被整盘清空，请用专用盘。</p>
+      <p>做一支 128MiB 的触发 U 盘，给特斯拉车机做 root。第 2 步选<b>完整版</b>（装好 PlaidBox 商店 + 勾选的软件 + 自动订阅 OnDuo 源）或<b>纯激活 root</b>（已装过全家桶的车，重启系统后只用来恢复）。U 盘会被整盘清空，请用专用盘。</p>
       <div class="utsflow">
         <b>操作流程</b><br>
-        ① 插上 U 盘，在第 1 步选中它　② 第 2 步选车机芯片 + 固件版本（要不要一起解锁 FSD）<br>
+        ① 插上 U 盘，在第 1 步选中它　② 第 2 步选车机芯片 + 固件版本 + 完整版/纯激活 root（完整版可勾选 特多/果多/音多、要不要解锁 FSD）<br>
         ③ 第 3 步点「写入 U 盘」，等 1–2 分钟写完　④ 拔下 U 盘 → 插到<b>车机手套箱 USB 口</b>，挂 P 档等 30–60 秒（车机会自动 root 并装好，<b>U 盘不用插回电脑</b>）<br>
         ⑤ 车机连上网络后，打开车机应用列表里的 <b>「特多」</b>（车机版）→ 屏幕上有<b>本机 IP 和二维码</b> → 手机「特多」App 点「扫码添加车辆」扫这个二维码，<b>自动填好地址+Token 并连接</b>（也可以在 App 里点「扫描附近车辆」自动找）<br>
         ⑥ 以后更新特多车机版：车机 PlaidBox 商店里会自动加好「OnDuo 全家桶」软件源（<code>https://dl.oneduo.app/oneduo/car/index.json</code>，含 特多车机版 / 音多 / 果多；也可以在商店「添加自定义软件源」里手动填），有新版在商店里点更新即可
@@ -1209,7 +1212,14 @@ function utsRender() {
       <div class="utsseg">${chips}</div>
       <div class="utsseg" style="margin-top:10px">${fwbtns}</div>
       <p class="utshint" style="margin-top:8px">固件版本在车机屏幕「控制 → 软件」里看：<b>2026.38.3.2</b> 与 <b>2026.26.300.12</b> 走 LVM 链（按芯片选 blob；38.3.2 已 Atom 实车验证，AMD 同链路未实车）；<b>2026.26.200.11 及更早</b>（200.x）走 REMOVE_CMD 链，与芯片无关。</p>
-      <label class="utscheck"><input type="checkbox" ${(fwCanFsd && UTS.fsd) ? "checked" : ""} ${fwCanFsd ? "" : "disabled"} onchange="UTS.fsd=this.checked;utsRender()"> 同时解锁 FSD${fwCanFsd ? "（原车已有正版 FSD 可取消，只做 root + 控制接口 + 商店）" : "（该固件版本暂不支持 FSD 解锁，只做 root + 控制接口 + 商店）"}</label>
+      <div class="utsseg" style="margin-top:10px">
+        <span class="${!isRoot ? "on" : ""}" onclick="UTS.mode='full';utsRender()">完整版（root + 商店 + 软件）</span>
+        <span class="${isRoot ? "on" : ""}" onclick="UTS.mode='root';utsRender()">纯激活 root（重启后恢复用）</span>
+      </div>
+      ${isRoot
+        ? '<p class="utshint" style="margin-top:8px">纯激活：只做 root + 重新激活已装的 PlaidBox 商店（车机重启后丢 root 时用，已装过的全家桶会恢复显示）；<b>不装/不更新软件、不加源、不解锁 FSD</b>。</p>'
+        : `<div style="margin-top:10px"><div class="utshint" style="margin-bottom:4px">一起安装：</div>${appChecks}<p class="utshint" style="margin-top:6px">完整版会自动订阅「OnDuo 全家桶」软件源（特多车机版 / 音多 / 果多，含后续更新）。</p></div>`}
+      <label class="utscheck" style="margin-top:8px"><input type="checkbox" ${(fwCanFsd && UTS.fsd) ? "checked" : ""} ${fwCanFsd ? "" : "disabled"} onchange="UTS.fsd=this.checked;utsRender()"> 同时解锁 FSD${fwCanFsd ? "（原车已有正版 FSD 可取消，只做 root + 商店/软件）" : `（<b>${esc(fwCur.label || "该固件")} 老版本暂时还激活不了 FSD</b>，只做 root + 商店/软件）`}</label>
     </div>
     <div class="panel">
       <h3>3 · 写入 U 盘</h3>
@@ -1269,9 +1279,12 @@ function utsWrite() {
   if (!/^[A-Za-z0-9_-]{8,64}$/.test((UTS.token || "").trim())) { toast("Token 需要 8–64 位字母/数字/_/-"); return; }
   if (!confirm(`把 ${d.name}（${d.size_gb} GB）整盘写成特多触发盘？\n\nU 盘里原来的数据会全部清空，且不可恢复。`)) return;
   const fwCur = (UTS.fws || []).find(f => f.id === UTS.fw);
-  const fsd = !!UTS.fsd && (!fwCur || fwCur.fsd !== false);
+  const mode = UTS.mode === "root" ? "root" : "full";
+  const fsd = !!UTS.fsd && (!fwCur || fwCur.fsd !== false) && mode === "full";
+  const apps = mode === "root" ? [] : UTS_APPS.filter(([k]) => UTS.apps[k]).map(([k]) => k);
+  if (mode === "full" && !apps.length) { if (!confirm("没有勾选任何软件，只做 root + PlaidBox 商店 + 订阅源，继续？")) return; }
   UTS.logs = []; UTS.pct = 0.01; UTS.pmsg = "准备镜像…"; UTS.ok = null; UTS.qrSvg = "";
-  api().teduo_write(UTS.disk, UTS.chip, (UTS.token || "").trim(), fsd, UTS.fw).then(r => {
+  api().teduo_write(UTS.disk, UTS.chip, (UTS.token || "").trim(), fsd, UTS.fw, mode, apps).then(r => {
     if (r && r.ok) { UTS.busy = true; utsRender(); }
     else {
       toast((r && r.msg) || "没开始写盘");
