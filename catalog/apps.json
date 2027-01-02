@@ -2,22 +2,22 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.15",
-    "notes": "一键签 0.3.15：① U 盘 root 后自动订阅「OnDuo 全家桶」软件源（https://dl.oneduo.app/oneduo/car/index.json，一个源含 特多车机版 / 音多 / 果多），以后在车机商店里点更新即可；② 自动装好 特多车机版 App；③ 说明文字同步更新。",
+    "latest": "0.3.16",
+    "notes": "一键签 0.3.16：① 特多 U 盘新增「完整版 / 纯激活 root」两种模式——完整版 = root + PlaidBox 商店 + 勾选的软件 + 自动订阅 OnDuo 全家桶源；纯激活 root = 车机重启后只恢复 root 和已装的 PlaidBox（不重装/不更新软件、不加源、不解锁 FSD）；② 完整版可勾选一起安装 特多车机版 / 果多 / 音多（默认全勾）；③ 新增固件支持：2026.38.3.2、2026.26.200.x（200.11 及更早，REMOVE_CMD 链），连同 2026.26.300.12 按固件自动选触发链、与芯片联动；④ 注意：2026.38.3.2（老版本）暂时还激活不了 FSD，只做 root + 商店/软件；⑤ 内置最新 car-agent（10 组 113 条补丁：新增车膜/行驶中游戏/前雾灯）并补上 portal-url（特多「安装 App」列表正常）。",
     "download": {
       "github": "https://oneduo.app/#download",
       "site": "https://oneduo.app/#download"
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.15-macos-universal.zip",
-        "size": 45336046,
-        "sha256": "584f8f66126af14ea72eca59c9c22510e13eac4108116f6d0969380afd8f5c04"
+        "name": "OneDuo-0.3.16-macos-universal.zip",
+        "size": 126236460,
+        "sha256": "352b3147f3952e111abaefdc305d63bacdcee541e625ad046d5e29c09f84103e"
       },
       "windows": {
-        "name": "OneDuo-0.3.15-windows-x64-setup.exe",
-        "size": 63288434,
-        "sha256": "ee4e46470c90d67d2768e47f85430768973401b9585e40f170232fb41cf0ffc1"
+        "name": "OneDuo-0.3.16-windows-x64-setup.exe",
+        "size": 146595177,
+        "sha256": "d832fada13b94fa15c6e8803c8c657ec0db5510fa2f957d843923ded2f28a659"
       }
     }
   },
