@@ -1,6 +1,8 @@
-"""特多 U 盘（特斯拉 2026.26.300.12 root 触发盘）—— 一键签内置的 U 盘制作。
+"""特多 U 盘（特斯拉车机 root 触发盘）—— 一键签内置的 U 盘制作。
 
-自己带 payload/blob/agent（teduo_assets/），直接拼 128MiB LVM 触发镜像；
+自己带 payload/blob/agent（teduo_assets/），按固件版本拼 128MiB 触发镜像：
+  · LVM 链（2026.38.3.2 / 2026.26.300.12）：LBA0 放 B_66030 LVM2 PV blob（按芯片 atom/amd 选）
+  · REMOVE_CMD 链（2026.26.200.11 及更早）：FAT32 TeslaCam 盘 + 末扇区 E:REMOVE_CMD（芯片无关）
 列 U 盘（只列 USB 外置盘）+ 写盘 + 回读 sha256 校验；二维码（SVG）。
 """
 from __future__ import annotations
@@ -52,6 +54,29 @@ HDR_LBA = 131584
 PAY_LBA = 131585
 ASSETS = Path(__file__).resolve().parent / "teduo_assets"
 CHIPS = [("amd", "AMD（Ryzen）"), ("atom", "Atom（Intel MCU2）")]
+# 完整版可勾选安装的车机软件（app_id；特多车机版在 payload/teduo/，其余在 payload/apps/）
+APPS_IDS = ("teduo.car", "guoduo.video", "yinduo.music")
+
+# 固件版本 → 触发链。字段：id, 显示名, chain(lvm|removecmd), 适用芯片, 能否解锁 FSD
+#   lvm       : LBA0 = B_66030 LVM2 PV blob（blob_<chip>.bin；Atom 用 retune 过的 atom blob）
+#   removecmd : FAT32 TeslaCam 盘 + 末扇区 Intel Raid ISM Cfg Sig / E:REMOVE_CMD（芯片无关）
+FWS = [
+    ("38.3.2", "2026.38.3.2", "lvm", ("amd", "atom"), False),
+    ("300.12", "2026.26.300.12", "lvm", ("amd", "atom"), True),
+    ("200.11", "2026.26.200.x（200.11 及更早）", "removecmd", ("amd", "atom"), True),
+]
+FW_IDS = [x[0] for x in FWS]
+
+# 200.x 链：udev remove 时以 root 跑 E:REMOVE_CMD —— 先把自己迁出 udevd 的 200MB cgroup，
+# 再从同一支 U 盘（LBA 131584 头 + 131585 起 tar.gz）解 payload 到 /home/tesla/allinone 并起 bootstrap。
+REMOVE_CMD_TMPL = (
+    "/bin/sh -c 'echo $$ > /sys/fs/cgroup/memory/apps/cgroup.procs 2>/dev/null; "
+    "D=/dev/${DEVNAME%[0-9]}; [ -b $D ] || D=/dev/sdb; "
+    "(mkdir -p /home/tesla/allinone; "
+    "dd if=$D bs=512 skip=@SKIP@ count=@CNT@ 2>/dev/null | tar -xzf - -C /home/tesla/allinone "
+    "&& setsid /bin/sh /home/tesla/allinone/bootstrap.sh </dev/null >/dev/null 2>&1) "
+    "</dev/null >/dev/null 2>&1 &'"
+)
 
 
 def _run(cmd, timeout=30, inp=None):
@@ -130,30 +155,105 @@ def valid_token(t: str) -> bool:
     return 8 <= len(t) <= 64 and all(c.isalnum() or c in "_-" for c in t)
 
 
-def build_image(chip: str = "amd", token: str = "", fsd: bool = True):
-    """拼 128MiB 镜像，返回 (image bytes, meta)。fsd=False 时用不含 fsd-unlock 的 payload。"""
+def fw_spec(fw: str) -> dict:
+    """固件版本 → {id, label, chain, chips, fsd}"""
+    for x in FWS:
+        if x[0] == fw:
+            return {"id": x[0], "label": x[1], "chain": x[2], "chips": x[3], "fsd": x[4]}
+    raise ValueError("未知固件版本：%r（可选：%s）" % (fw, "、".join(FW_IDS)))
+
+
+def _inject_files(payload: bytes, files: dict) -> bytes:
+    """在 payload tar.gz 里注入/替换小文件（dict: 路径 -> bytes）。"""
+    import io
+    import tarfile
+    src = tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz")
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode="w:gz", compresslevel=9) as dst:
+        for m in src.getmembers():
+            if m.name in files:
+                continue
+            f = src.extractfile(m) if m.isfile() else None
+            dst.addfile(m, f)
+        for name, data in files.items():
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            ti.mode = 0o600 if name == "remote/token" else 0o644
+            ti.mtime = 0
+            dst.addfile(ti, io.BytesIO(data))
+    return out.getvalue()
+
+
+def _inject_token(payload: bytes, tok: str) -> bytes:
+    """200.x 链不走 agent.sh（没有 token 扇区可读）—— 把 token 塞进 payload 的 remote/token。"""
+    return _inject_files(payload, {"remote/token": (tok.strip() + "\n").encode("ascii")})
+
+
+def build_image(chip: str = "amd", token: str = "", fsd: bool = True, fw: str = "300.12",
+                mode: str = "full", apps=None):
+    """拼 128MiB 镜像，返回 (image bytes, meta)。
+    chip=amd|atom；fw=FWS 里的 id（38.3.2 / 300.12 / 200.11）；fsd=False 用不含 fsd-unlock 的 payload。
+    mode="full" 完整版：root + PlaidBox + 勾选的软件 + 加源；"root" 纯激活 root：只 root + 重新激活已装的 PlaidBox。
+    apps: 要装的车机软件 app_id 列表（None = 全部）。"""
+    spec = fw_spec(fw)
     if chip not in ("amd", "atom"):
         raise ValueError("chip 只能是 amd / atom")
+    if chip not in spec["chips"]:
+        raise ValueError("%s 不支持 %s 车机" % (spec["label"], chip))
+    if mode not in ("full", "root"):
+        raise ValueError("mode 只能是 full / root")
+    if fsd and mode == "full" and not spec["fsd"]:
+        raise ValueError("%s 暂不支持 FSD 解锁" % spec["label"])
     tok = (token or "").strip()
     if tok and not valid_token(tok):
         raise ValueError("Token 需要 8–64 位字母/数字/_/-")
+    want_apps = list(APPS_IDS) if apps is None else [a for a in APPS_IDS if a in set(apps)]
+    fsd_effective = bool(fsd) and bool(spec["fsd"]) and mode == "full"
     raw = bytearray(IMG_SIZE)
-    blob = (ASSETS / ("blob_%s.bin" % chip)).read_bytes()
-    raw[0:len(blob)] = blob
-    agent = (ASSETS / "agent.sh").read_bytes()
-    raw[AGENT_LBA * SECTOR:AGENT_LBA * SECTOR + len(agent)] = agent
-    if tok:
-        tb = tok.encode("ascii")
-        raw[TOKEN_LBA * SECTOR:TOKEN_LBA * SECTOR + len(tb)] = tb
-    payload = (ASSETS / ("payload.tar.gz" if fsd else "payload_nofsd.tar.gz")).read_bytes()
+    payload = (ASSETS / ("payload.tar.gz" if fsd_effective else "payload_nofsd.tar.gz")).read_bytes()
+    # 生成 U 盘时注入 opts（bootstrap 据此决定：完整版/纯激活、装哪些软件、是否加源/跑 FSD）
+    opts = "MODE=%s\nAPPS=\"%s\"\nADDSOURCE=%d\nFSD=%d\n" % (
+        mode, " ".join(want_apps) if mode == "full" else "", 1 if mode == "full" else 0,
+        1 if fsd_effective else 0)
+    inject = {"opts": opts.encode()}
+    if tok and spec["chain"] == "removecmd":
+        inject["remote/token"] = (tok.strip() + "\n").encode("ascii")
+    payload = _inject_files(payload, inject)
+    meta_extra = {}
+    if spec["chain"] == "removecmd":
+        from . import teduo_fw200 as fw200
+        part_start = 2048
+        part_size = AGENT_LBA - part_start        # 分区止于 LBA 131071，后面留给 payload
+        part = fw200.build_partition(part_start, part_size, b"TESLACAM")
+        raw[0:SECTOR] = fw200.build_mbr(part_start, part_size)
+        raw[part_start * SECTOR:part_start * SECTOR + len(part)] = part
+        if PAY_LBA * SECTOR + len(payload) > IMG_SIZE - 2 * SECTOR:
+            raise ValueError("payload 太大")
+        cnt = (len(payload) + SECTOR - 1) // SECTOR
+        cmd = REMOVE_CMD_TMPL.replace("@SKIP@", str(PAY_LBA)).replace("@CNT@", str(cnt)).encode("ascii")
+        sec = fw200.build_payload_sector(cmd)
+        total = IMG_SIZE // SECTOR
+        raw[(total - 2) * SECTOR:(total - 1) * SECTOR] = sec
+        meta_extra = {"remove_cmd_lba": total - 2, "remove_cmd_bytes": len(cmd)}
+    else:
+        blob = (ASSETS / ("blob_%s.bin" % chip)).read_bytes()
+        raw[0:len(blob)] = blob
+        agent = (ASSETS / "agent.sh").read_bytes()
+        raw[AGENT_LBA * SECTOR:AGENT_LBA * SECTOR + len(agent)] = agent
+        if tok:
+            tb = tok.encode("ascii")
+            raw[TOKEN_LBA * SECTOR:TOKEN_LBA * SECTOR + len(tb)] = tb
+        if PAY_LBA * SECTOR + len(payload) > IMG_SIZE:
+            raise ValueError("payload 太大")
     hdr = ("PAYLOAD=%d\n" % len(payload)).encode("ascii")
-    if PAY_LBA * SECTOR + len(payload) > IMG_SIZE:
-        raise ValueError("payload 太大")
     raw[HDR_LBA * SECTOR:HDR_LBA * SECTOR + len(hdr)] = hdr
     raw[PAY_LBA * SECTOR:PAY_LBA * SECTOR + len(payload)] = payload
     sha = hashlib.sha256(raw).hexdigest()
-    return bytes(raw), {"image_bytes": len(raw), "sha256": sha, "chip": chip,
-                        "payload_bytes": len(payload), "token": bool(tok), "fsd": bool(fsd)}
+    meta = {"image_bytes": len(raw), "sha256": sha, "chip": chip, "fw": fw,
+            "payload_bytes": len(payload), "token": bool(tok), "fsd": bool(fsd_effective),
+            "mode": mode, "apps": want_apps if mode == "full" else []}
+    meta.update(meta_extra)
+    return bytes(raw), meta
 
 
 def qr_svg(text: str, border: int = 4) -> str:
