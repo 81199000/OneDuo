@@ -22,6 +22,29 @@ from . import qrcodegen
 
 IS_WIN = sys.platform.startswith("win")
 IS_MAC = sys.platform == "darwin"
+NEED_ADMIN_MSG = "写 U 盘需要管理员权限：点「以管理员身份重新打开」，在弹出的窗口里点「是」，重开后再点写入。"
+
+
+def has_admin() -> bool:
+    """Windows：当前进程是否以管理员身份运行（写物理盘、diskpart 清盘都需要）。其他平台恒为 True。"""
+    if not IS_WIN:
+        return True
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def relaunch_admin() -> bool:
+    """Windows：弹一次 UAC，以管理员身份重新打开一键签。成功拉起新实例返回 True。"""
+    if not IS_WIN:
+        return False
+    try:
+        params = None if getattr(sys, "frozen", False) else subprocess.list2cmdline(sys.argv)
+        rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, params, None, 1)
+        return int(rc) > 32     # ShellExecute 返回值 > 32 才算成功；用户取消 UAC 是 5
+    except Exception:  # noqa: BLE001
+        return False
 
 SECTOR = 512
 IMG_SIZE = 128 * 1024 * 1024
@@ -355,9 +378,17 @@ def _verify_raw(path, expect_sha, length):
 
 # ------------------------------------------------------------------ raw write (Windows)
 
-def _win_clear(disk_id):
-    _run(["diskpart"], 45, inp=("select disk %s\r\nclean\r\n" % disk_id).encode())
+def _win_clear(disk_id, lg=None):
+    """diskpart 清盘；把输出逐行记日志，返回是否成功（没有管理员权限时 diskpart 会报「拒绝访问」）。"""
+    r = _run(["diskpart"], 45, inp=("select disk %s\r\nclean\r\n" % disk_id).encode())
+    out = ((r.stdout or b"") + b"\n" + (r.stderr or b"")).decode("gbk", "replace")
+    lines = [x.strip() for x in out.splitlines() if x.strip()]
+    for ln in lines:
+        if lg:
+            lg("diskpart: %s" % ln)
     time.sleep(2)
+    bad = r.returncode != 0 or any(("遇到错误" in ln) or ("encountered an error" in ln) for ln in lines)
+    return (not bad), lines
 
 
 def _win_open(path, write=False):
@@ -517,9 +548,14 @@ def write_disk(disk: str, image: bytes, expect_sha: str, on_log=None, on_progres
     size = len(image)
     try:
         if IS_WIN:
+            if not has_admin():
+                lg("当前进程不是管理员权限，无法写物理磁盘")
+                return {"ok": False, "need_admin": True, "seconds": round(time.time() - t0, 1), "msg": NEED_ADMIN_MSG}
             pr(0.02, "清空 U 盘分区…")
             lg("diskpart clean PhysicalDrive%s" % disk)
-            _win_clear(disk)
+            cleaned, _lines = _win_clear(disk, lg)
+            if not cleaned:
+                lg("diskpart 清空失败，继续尝试直接写入")
             path = r"\\.\PhysicalDrive%s" % disk
             lg("写入 → %s" % path)
             _win_write(path, image, lambda off: pr(0.05 + 0.8 * off / size, "写入中 %.0f%%" % (100.0 * off / size)))
@@ -543,4 +579,9 @@ def write_disk(disk: str, image: bytes, expect_sha: str, on_log=None, on_progres
                 "msg": ("完成，回读校验通过（sha256 %s…）" % expect_sha[:16]) if ok else "写入完成但回读校验不一致！"}
     except Exception as e:  # noqa: BLE001
         lg("错误：%r" % e)
+        if IS_WIN and isinstance(e, OSError) and (e.errno == 5 or getattr(e, "winerror", None) == 5):
+            if not has_admin():
+                return {"ok": False, "need_admin": True, "seconds": round(time.time() - t0, 1), "msg": NEED_ADMIN_MSG}
+            return {"ok": False, "seconds": round(time.time() - t0, 1),
+                    "msg": "系统拒绝访问 U 盘（错误 5）：可能有其他程序正在占用它，关掉资源管理器窗口、退出杀毒软件后重试"}
         return {"ok": False, "seconds": round(time.time() - t0, 1), "msg": "失败：%s" % e}

@@ -414,7 +414,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 window.onEvent = (ev, d) => {
   if (ev === "teduo_progress") { UTS.pct = d.value || 0; UTS.pmsg = d.msg || ""; const b = $("utsBar"); if (b) { b.style.display = "block"; if (b.firstElementChild) b.firstElementChild.style.width = Math.round(UTS.pct * 100) + "%"; } const m = $("utsMsg"); if (m) { m.textContent = UTS.pmsg; m.className = "msg"; } return; }
   if (ev === "teduo_log") { UTS.logs.push(d); if (UTS.logs.length > 200) UTS.logs.shift(); const l = $("utsLog"); if (l) { l.textContent = UTS.logs.slice(-60).join("\n"); l.scrollTop = l.scrollHeight; } return; }
-  if (ev === "teduo_done") { UTS.busy = false; UTS.ok = !!d.ok; UTS.pct = d.ok ? 1 : UTS.pct; UTS.pmsg = (d.ok ? "✓ " : "✗ ") + (d.msg || "") + (d.seconds ? "（" + d.seconds + " 秒）" : ""); utsRender(); if (d.ok) utsQr(); return; }
+  if (ev === "teduo_done") { UTS.busy = false; UTS.ok = !!d.ok; if (d.need_admin) UTS.admin = false; UTS.pct = d.ok ? 1 : UTS.pct; UTS.pmsg = (d.ok ? "✓ " : "✗ ") + (d.msg || "") + (d.seconds ? "（" + d.seconds + " 秒）" : ""); utsRender(); if (d.ok) utsQr(); return; }
   if (ev === "catalog") renderList(d);
   else if (ev === "custom") { S.custom = d.apps; if (d.select) { S.sel = d.select; } if (S.sel && !allApps().find(a => a.id === S.sel)) S.sel = null; renderList(); if (!S.busy) { S.sel ? renderDetail() : ($("detail").innerHTML = '<div class="empty">← 选一个 App</div>'); } if (d.select) toast("已添加，点「一键安装」签名装到手机"); }
   else if (ev === "toast") toast(d);
@@ -1139,7 +1139,7 @@ window.addEventListener("pywebviewready", async () => {
 });
 
 // ---------------- 特多 U 盘（特斯拉车机 root 触发盘）
-const UTS = { loaded: false, busy: false, ok: null, disks: [], disk: null, chip: "amd", fw: "300.12", fws: [], fsd: true, mode: "full", apps: { "teduo.car": true, "guoduo.video": true, "yinduo.music": true }, token: "", name: "我的车", base: "", pct: 0, pmsg: "", logs: [], qrSvg: "", qrText: "", fda: null };
+const UTS = { loaded: false, busy: false, ok: null, disks: [], disk: null, chip: "amd", fw: "300.12", fws: [], fsd: true, mode: "full", apps: { "teduo.car": true, "guoduo.video": true, "yinduo.music": true }, token: "", name: "我的车", base: "", pct: 0, pmsg: "", logs: [], qrSvg: "", qrText: "", fda: null, admin: null };
 const UTS_APPS = [["teduo.car", "特多车机版"], ["guoduo.video", "果多"], ["yinduo.music", "音多"]];
 
 function utsInit() {
@@ -1162,10 +1162,18 @@ async function utsRefresh() {
   try {
     const st = await api().teduo_state();
     UTS.disks = st.disks || [];
+    UTS.admin = ("admin" in st) ? !!st.admin : true;
     UTS.fws = st.fws || [];
     if (!UTS.disks.find(d => d.id === UTS.disk)) UTS.disk = UTS.disks.length ? UTS.disks[0].id : null;
   } catch (e) { UTS.disks = []; UTS.disk = null; }
   utsRender();
+}
+
+function utsRestartAdmin() {
+  api().teduo_relaunch_admin().then(r => {
+    if (r && r.ok) { toast("正在以管理员身份重新打开…"); UTS.pmsg = "正在以管理员身份重新打开…"; }
+    else toast((r && r.msg) || "已取消");
+  });
 }
 
 function utsRender() {
@@ -1229,7 +1237,11 @@ function utsRender() {
         3. 打开它的开关（会要指纹/密码）<br>
         4. 回来点「重新检测」（还不行就重启一次一键签）<br>
         <span class="row2" style="margin-top:8px"><button class="smallbtn" onclick="utsOpenFda()">打开系统设置</button><button class="smallbtn" onclick="utsCheckFda()">重新检测</button></span></div>` : ""}
-      <button class="go" id="utsGo" ${(!UTS.disk || UTS.busy || (UTS.fda && UTS.fda.mac && !UTS.fda.granted)) ? "disabled" : ""} onclick="utsWrite()">${UTS.busy ? "写入中…" : "写入 U 盘"}</button>
+      ${(UTS.admin === false) ? `<div class="utsfda"><b>写入 U 盘需要管理员权限</b>（Windows 写 U 盘必需）<br>
+        点下面的按钮，在弹出的系统窗口里点「是」，一键签会以管理员身份重新打开；<br>
+        重开后重新选一下 U 盘和要写的内容，再点「写入 U 盘」。
+        <span class="row2" style="margin-top:8px"><button class="smallbtn" onclick="utsRestartAdmin()">以管理员身份重新打开</button></span></div>` : ""}
+      <button class="go" id="utsGo" ${(!UTS.disk || UTS.busy || (UTS.fda && UTS.fda.mac && !UTS.fda.granted) || UTS.admin === false) ? "disabled" : ""} onclick="utsWrite()">${UTS.busy ? "写入中…" : "写入 U 盘"}</button>
       <div class="bar" id="utsBar" style="${UTS.pct ? "display:block" : ""}"><div style="width:${Math.round((UTS.pct || 0) * 100)}%"></div></div>
       <div class="msg ${UTS.ok === true ? "ok" : (UTS.ok === false ? "err" : "")}" id="utsMsg">${esc(UTS.pmsg)}</div>
       <div class="utslog" id="utsLog">${esc((UTS.logs || []).slice(-60).join("\n"))}</div>
@@ -1289,6 +1301,7 @@ function utsWrite() {
     else {
       toast((r && r.msg) || "没开始写盘");
       if (r && r.need_fda) { UTS.fda = Object.assign({ mac: true, granted: false }, UTS.fda || {}); UTS.fda.granted = false; utsRender(); utsOpenFda(); }
+      if (r && r.need_admin) { UTS.admin = false; utsRender(); }
     }
   });
 }
