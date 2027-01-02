@@ -97,12 +97,14 @@ class Api:
             core.set_pref("uts_tab", bool(on))
         return self.ui_prefs()
 
-    # MARK: 特多 U 盘（特斯拉 2026.26.300.12 root 触发盘）
+    # MARK: 特多 U 盘（特斯拉车机 root 触发盘）
 
     def teduo_state(self):
         return {"platform": "win" if teduo.IS_WIN else ("mac" if teduo.IS_MAC else "linux"),
                 "disks": teduo.list_disks(),
                 "chips": [{"id": i, "label": l} for i, l in teduo.CHIPS],
+                "fws": [{"id": s[0], "label": s[1], "chips": list(s[3]), "fsd": bool(s[4])}
+                        for s in teduo.FWS],
                 "version": core.VERSION}
 
     def teduo_token(self):
@@ -121,7 +123,7 @@ class Api:
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "msg": str(e)}
 
-    def teduo_write(self, disk="", chip="amd", token="", fsd=True):
+    def teduo_write(self, disk="", chip="amd", token="", fsd=True, fw="300.12"):
         if getattr(self, "_teduo_busy", False):
             return {"ok": False, "msg": "正在写入，请稍等…"}
         if not disk:
@@ -130,14 +132,21 @@ class Api:
             return {"ok": False, "need_fda": True, "msg": "macOS 需要给「一键签」开「完全磁盘访问权限」才能写 U 盘（管理员密码也不行）——按下面第 3 步的提示开一下，再点写入。"}
         if not teduo.valid_token(token):
             return {"ok": False, "msg": "Token 需要 8–64 位字母/数字/_/-"}
+        try:
+            spec = teduo.fw_spec(str(fw))
+        except ValueError as e:
+            return {"ok": False, "msg": str(e)}
+        if str(chip) not in spec["chips"]:
+            return {"ok": False, "msg": "%s 不支持 %s 车机" % (spec["label"], chip)}
+        fsd = bool(fsd) and spec["fsd"]     # 38.3.2 等没 FSD 解锁的版本直接按 False 走
         self._teduo_busy = True
-        threading.Thread(target=self._teduo_worker, args=(str(disk), str(chip), str(token).strip(), bool(fsd)), daemon=True).start()
+        threading.Thread(target=self._teduo_worker, args=(str(disk), str(chip), str(token).strip(), bool(fsd), str(fw)), daemon=True).start()
         return {"ok": True}
 
-    def _teduo_worker(self, disk, chip, token, fsd=True):
+    def _teduo_worker(self, disk, chip, token, fsd=True, fw="300.12"):
         try:
-            self.push("teduo_log", "准备镜像（%s%s）…" % (chip, " +FSD" if fsd else " 不解锁FSD"))
-            img, meta = teduo.build_image(chip, token, fsd=fsd)
+            self.push("teduo_log", "准备镜像（%s · %s · %s）…" % (chip, fw, "+FSD" if fsd else "不解锁FSD"))
+            img, meta = teduo.build_image(chip, token, fsd=fsd, fw=fw)
             self.push("teduo_log", "镜像 %d 字节 sha256=%s…" % (len(img), meta["sha256"][:16]))
             self.push("teduo_progress", {"value": 0.03, "msg": "准备写入…"})
             res = teduo.write_disk(disk, img, meta["sha256"],

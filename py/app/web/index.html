@@ -506,7 +506,7 @@ const TAB_META = {
   set: ["软件源与证书", "软件源、签名证书和功能开关"],
   fb: ["问题反馈", "遇到问题、想加功能，直接说"],
   nt: ["通知", "公告和一键签的新版本消息"],
-  uts: ["特多 U 盘", "特斯拉 2026.26.300.12 车机 root 触发盘"]
+  uts: ["特多 U 盘", "特斯拉车机 root 触发盘（选芯片 + 固件版本）"]
 };
 function showTab(t) {
   if (t === "uts" && S.utsOn === false) t = "apps";
@@ -1139,7 +1139,7 @@ window.addEventListener("pywebviewready", async () => {
 });
 
 // ---------------- 特多 U 盘（特斯拉车机 root 触发盘）
-const UTS = { loaded: false, busy: false, ok: null, disks: [], disk: null, chip: "amd", fsd: true, token: "", name: "我的车", base: "", pct: 0, pmsg: "", logs: [], qrSvg: "", qrText: "", fda: null };
+const UTS = { loaded: false, busy: false, ok: null, disks: [], disk: null, chip: "amd", fw: "300.12", fws: [], fsd: true, token: "", name: "我的车", base: "", pct: 0, pmsg: "", logs: [], qrSvg: "", qrText: "", fda: null };
 
 function utsInit() {
   if (!UTS.loaded) {
@@ -1161,6 +1161,7 @@ async function utsRefresh() {
   try {
     const st = await api().teduo_state();
     UTS.disks = st.disks || [];
+    UTS.fws = st.fws || [];
     if (!UTS.disks.find(d => d.id === UTS.disk)) UTS.disk = UTS.disks.length ? UTS.disks[0].id : null;
   } catch (e) { UTS.disks = []; UTS.disk = null; }
   utsRender();
@@ -1176,14 +1177,23 @@ function utsRender() {
     </div>`).join("") : '<div class="note" style="padding:6px 0">没检测到 U 盘：插上 U 盘后点「刷新」</div>';
   const chips = (window.__utsChips || [["amd", "AMD（Ryzen）"], ["atom", "Atom（Intel MCU2）"]]).map(([id, label]) =>
     `<span class="${UTS.chip === id ? "on" : ""}" onclick="UTS.chip='${id}';utsRender()">${esc(label)}</span>`).join("");
+  const fwAll = (UTS.fws && UTS.fws.length) ? UTS.fws : [
+    { id: "38.3.2", label: "2026.38.3.2", chips: ["amd", "atom"], fsd: false },
+    { id: "300.12", label: "2026.26.300.12", chips: ["amd", "atom"], fsd: true },
+    { id: "200.11", label: "2026.26.200.x（200.11 及更早）", chips: ["amd", "atom"], fsd: true }];
+  const fwList = fwAll.filter(f => (f.chips || []).includes(UTS.chip));
+  if (!fwList.find(f => f.id === UTS.fw)) UTS.fw = fwList.length ? fwList[0].id : "300.12";
+  const fwCur = fwAll.find(f => f.id === UTS.fw) || { id: "300.12", fsd: true };
+  const fwCanFsd = !!fwCur.fsd;
+  const fwbtns = fwList.map(f => `<span class="${UTS.fw === f.id ? "on" : ""}" onclick="UTS.fw='${esc(f.id)}';utsRender()">${esc(f.label)}</span>`).join("");
   const qr = UTS.qrSvg ? `<div class="utsqr">${UTS.qrSvg}<code>${esc(UTS.qrText)}</code></div>` : "";
   $("utsview").innerHTML = `<div class="set">
     <div class="panel">
       <h3>特多 U 盘 · 特斯拉车机 root</h3>
-      <p>做一支 128MiB 的触发 U 盘，给 2026.26.300.12 车机做 root 并装好 <b>PlaidBox 商店 · 控制接口 car-agent · 特多车机版 App${UTS.fsd ? " · FSD 解锁" : ""}</b>。U 盘会被整盘清空，请用专用盘。</p>
+      <p>做一支 128MiB 的触发 U 盘，给特斯拉车机做 root 并装好 <b>PlaidBox 商店 · 控制接口 car-agent · 特多车机版 App${(fwCanFsd && UTS.fsd) ? " · FSD 解锁" : ""}</b>。U 盘会被整盘清空，请用专用盘。</p>
       <div class="utsflow">
         <b>操作流程</b><br>
-        ① 插上 U 盘，在第 1 步选中它　② 第 2 步选车机芯片（要不要一起解锁 FSD）<br>
+        ① 插上 U 盘，在第 1 步选中它　② 第 2 步选车机芯片 + 固件版本（要不要一起解锁 FSD）<br>
         ③ 第 3 步点「写入 U 盘」，等 1–2 分钟写完　④ 拔下 U 盘 → 插到<b>车机手套箱 USB 口</b>，挂 P 档等 30–60 秒（车机会自动 root 并装好，<b>U 盘不用插回电脑</b>）<br>
         ⑤ 车机连上网络后，打开车机应用列表里的 <b>「特多」</b>（车机版）→ 屏幕上有<b>本机 IP 和二维码</b> → 手机「特多」App 点「扫码添加车辆」扫这个二维码，<b>自动填好地址+Token 并连接</b>（也可以在 App 里点「扫描附近车辆」自动找）<br>
         ⑥ 以后更新特多车机版：车机 PlaidBox 商店里会自动加好「OnDuo 全家桶」软件源（<code>https://dl.oneduo.app/oneduo/car/index.json</code>，含 特多车机版 / 音多 / 果多；也可以在商店「添加自定义软件源」里手动填），有新版在商店里点更新即可
@@ -1195,9 +1205,11 @@ function utsRender() {
       <div style="margin-top:8px"><button class="smallbtn" onclick="utsRefresh()">刷新</button></div>
     </div>
     <div class="panel">
-      <h3>2 · 车机芯片</h3>
+      <h3>2 · 车机芯片 &amp; 固件版本</h3>
       <div class="utsseg">${chips}</div>
-      <label class="utscheck"><input type="checkbox" ${UTS.fsd ? "checked" : ""} onchange="UTS.fsd=this.checked;utsRender()"> 同时解锁 FSD（原车已有正版 FSD 可取消，只做 root + 控制接口 + 商店）</label>
+      <div class="utsseg" style="margin-top:10px">${fwbtns}</div>
+      <p class="utshint" style="margin-top:8px">固件版本在车机屏幕「控制 → 软件」里看：<b>2026.38.3.2</b> 与 <b>2026.26.300.12</b> 走 LVM 链（按芯片选 blob；38.3.2 已 Atom 实车验证，AMD 同链路未实车）；<b>2026.26.200.11 及更早</b>（200.x）走 REMOVE_CMD 链，与芯片无关。</p>
+      <label class="utscheck"><input type="checkbox" ${(fwCanFsd && UTS.fsd) ? "checked" : ""} ${fwCanFsd ? "" : "disabled"} onchange="UTS.fsd=this.checked;utsRender()"> 同时解锁 FSD${fwCanFsd ? "（原车已有正版 FSD 可取消，只做 root + 控制接口 + 商店）" : "（该固件版本暂不支持 FSD 解锁，只做 root + 控制接口 + 商店）"}</label>
     </div>
     <div class="panel">
       <h3>3 · 写入 U 盘</h3>
@@ -1256,8 +1268,10 @@ function utsWrite() {
   if (!d) { toast("先插 U 盘并刷新"); return; }
   if (!/^[A-Za-z0-9_-]{8,64}$/.test((UTS.token || "").trim())) { toast("Token 需要 8–64 位字母/数字/_/-"); return; }
   if (!confirm(`把 ${d.name}（${d.size_gb} GB）整盘写成特多触发盘？\n\nU 盘里原来的数据会全部清空，且不可恢复。`)) return;
+  const fwCur = (UTS.fws || []).find(f => f.id === UTS.fw);
+  const fsd = !!UTS.fsd && (!fwCur || fwCur.fsd !== false);
   UTS.logs = []; UTS.pct = 0.01; UTS.pmsg = "准备镜像…"; UTS.ok = null; UTS.qrSvg = "";
-  api().teduo_write(UTS.disk, UTS.chip, (UTS.token || "").trim(), UTS.fsd).then(r => {
+  api().teduo_write(UTS.disk, UTS.chip, (UTS.token || "").trim(), fsd, UTS.fw).then(r => {
     if (r && r.ok) { UTS.busy = true; utsRender(); }
     else {
       toast((r && r.msg) || "没开始写盘");
