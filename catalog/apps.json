@@ -2,22 +2,22 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.13",
-    "notes": "一键签 0.3.13：① 特多 U 盘新增内置「特多车机版」App——root 后车机应用列表里会出现「特多」，在车机上直接查看本机 IP + 扫码连接二维码（手机特多扫一下就自动填地址和 Token）、开关车机功能、安装 App；② 内置 car-agent 升级：新增 /api/net 与 unix socket 接口、自动放行 8899 端口防火墙；③ U 盘说明文字更新：不再需要手动查 IP，车机版「特多」扫码即可。",
+    "latest": "0.3.14",
+    "notes": "一键签 0.3.14：① 特多 U 盘 root 后自动在车机 PlaidBox 商店里订阅「特多」软件源（https://dl.oneduo.app/teduo/car/index.json），并装好「特多车机版」App；② 以后特多车机版有新版本，直接在车机商店里点更新（也可以手动在「添加自定义软件源」里加这个地址）；③ U 盘说明里加了这一步。",
     "download": {
       "github": "https://oneduo.app/#download",
       "site": "https://oneduo.app/#download"
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.13-macos-universal.zip",
-        "size": 45336595,
-        "sha256": "35228f61fba71dbf70c3c981f05a97b95924de1886b9eaae35492cdb28ed8e40"
+        "name": "OneDuo-0.3.14-macos-universal.zip",
+        "size": 45335144,
+        "sha256": "b95b26d45a375faf0670cf083c360d9fc3f4aa285411085b896a3ca6c322b367"
       },
       "windows": {
-        "name": "OneDuo-0.3.13-windows-x64-setup.exe",
-        "size": 63286385,
-        "sha256": "9c0525dcf2f951d810a16d6c8ca94b1bdd09fd74fd5b33cd68237ef1d4ed50d6"
+        "name": "OneDuo-0.3.14-windows-x64-setup.exe",
+        "size": 63293334,
+        "sha256": "6bc61e8e3975f459693885b665e78658ec396b36d6d7f16fbcfb8713a5e918b9"
       }
     }
   },
