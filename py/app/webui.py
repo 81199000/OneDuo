@@ -101,6 +101,7 @@ class Api:
 
     def teduo_state(self):
         return {"platform": "win" if teduo.IS_WIN else ("mac" if teduo.IS_MAC else "linux"),
+                "admin": teduo.has_admin(),
                 "disks": teduo.list_disks(),
                 "chips": [{"id": i, "label": l} for i, l in teduo.CHIPS],
                 "version": core.VERSION}
@@ -115,6 +116,24 @@ class Api:
     def teduo_open_fda(self):
         return {"ok": bool(teduo.open_fda_settings())}
 
+    def teduo_relaunch_admin(self):
+        """Windows：弹一次 UAC 以管理员身份重新打开一键签；新实例拉起成功后关掉当前这个"""
+        if not teduo.IS_WIN:
+            return {"ok": False, "msg": "只有 Windows 需要管理员权限"}
+        if getattr(self, "_teduo_busy", False):
+            return {"ok": False, "msg": "正在写入，请稍等…"}
+        ok = teduo.relaunch_admin()
+        log.info("teduo relaunch as admin: %s", ok)
+        if ok:
+            threading.Thread(target=self._exit_after_relaunch, daemon=True).start()
+            return {"ok": True}
+        return {"ok": False, "msg": "没有拿到管理员权限（系统弹窗被取消或被拒绝）"}
+
+    @staticmethod
+    def _exit_after_relaunch():
+        time.sleep(1.0)
+        os._exit(0)
+
     def teduo_qr(self, text=""):
         try:
             return {"ok": True, "svg": teduo.qr_svg(str(text or ""))}
@@ -128,6 +147,8 @@ class Api:
             return {"ok": False, "msg": "先选一个 U 盘"}
         if teduo.IS_MAC and not teduo.has_fda():
             return {"ok": False, "need_fda": True, "msg": "macOS 需要给「一键签」开「完全磁盘访问权限」才能写 U 盘（管理员密码也不行）——按下面第 3 步的提示开一下，再点写入。"}
+        if teduo.IS_WIN and not teduo.has_admin():
+            return {"ok": False, "need_admin": True, "msg": teduo.NEED_ADMIN_MSG}
         if not teduo.valid_token(token):
             return {"ok": False, "msg": "Token 需要 8–64 位字母/数字/_/-"}
         self._teduo_busy = True
@@ -144,7 +165,8 @@ class Api:
                                    on_log=lambda s: self.push("teduo_log", s),
                                    on_progress=lambda p, m: self.push("teduo_progress", {"value": p, "msg": m}))
             self.push("teduo_done", {"ok": bool(res.get("ok")), "msg": res.get("msg", ""),
-                                     "seconds": res.get("seconds"), "sha": meta["sha256"][:16]})
+                                     "seconds": res.get("seconds"), "sha": meta["sha256"][:16],
+                                     "need_admin": bool(res.get("need_admin"))})
         except Exception as e:  # noqa: BLE001
             log.exception("teduo worker failed")
             self.push("teduo_done", {"ok": False, "msg": "失败：%s" % e})
@@ -794,7 +816,7 @@ class Api:
 
 
 def main():
-    log.info("start %s %s plumesign=%s", core.VERSION, core.system_label(), core.plumesign_path())
+    log.info("start %s %s admin=%s plumesign=%s", core.VERSION, core.system_label(), teduo.has_admin(), core.plumesign_path())
     api = Api()
     # 打包后网页在资源目录（PyInstaller _MEIPASS），开发时在本文件旁边
     html = core.resource_dir() / "app" / "web" / "index.html"
