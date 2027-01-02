@@ -2,22 +2,22 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.12",
-    "notes": "一键签 0.3.12：① 特多 U 盘内置 PlaidBox 升级到 v2.10.2（修 Intel Atom MCU2 锁车息屏无法休眠、亮屏秒醒、多层挂载等问题）；② 内置车机 agent 升级：新增 7 组车机功能开关（FSD/召唤/驾驶模式/摄像头+实时画面/剧场/屏蔽 OTA/副驾出风）、车机截屏、APE 智驾授权状态、DataValue 读写、工程/服务模式接口，以及 /where 本机地址页（车机浏览器打开 http://127.0.0.1:8899/where 直接看 IP）。② 安装后的新用户不需要再手动升级 PlaidBox。",
+    "latest": "0.3.13",
+    "notes": "一键签 0.3.13：① 特多 U 盘新增内置「特多车机版」App——root 后车机应用列表里会出现「特多」，在车机上直接查看本机 IP + 扫码连接二维码（手机特多扫一下就自动填地址和 Token）、开关车机功能、安装 App；② 内置 car-agent 升级：新增 /api/net 与 unix socket 接口、自动放行 8899 端口防火墙；③ U 盘说明文字更新：不再需要手动查 IP，车机版「特多」扫码即可。",
     "download": {
       "github": "https://oneduo.app/#download",
       "site": "https://oneduo.app/#download"
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.12-macos-universal.zip",
-        "size": 39192473,
-        "sha256": "0e11884b5d65da8f48e2da0d5eef6f1f806e4b86f418706e327cecba01b01eb1"
+        "name": "OneDuo-0.3.13-macos-universal.zip",
+        "size": 45336595,
+        "sha256": "35228f61fba71dbf70c3c981f05a97b95924de1886b9eaae35492cdb28ed8e40"
       },
       "windows": {
-        "name": "OneDuo-0.3.12-windows-x64-setup.exe",
-        "size": 59378339,
-        "sha256": "88c30b215ac83bcaca36b571a392b7ebcb190fc6c59f65c23f1d453ab1aa6d18"
+        "name": "OneDuo-0.3.13-windows-x64-setup.exe",
+        "size": 63286385,
+        "sha256": "9c0525dcf2f951d810a16d6c8ca94b1bdd09fd74fd5b33cd68237ef1d4ed50d6"
       }
     }
   },

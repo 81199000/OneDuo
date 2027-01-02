@@ -1180,12 +1180,12 @@ function utsRender() {
   $("utsview").innerHTML = `<div class="set">
     <div class="panel">
       <h3>特多 U 盘 · 特斯拉车机 root</h3>
-      <p>做一支 128MiB 的触发 U 盘，给 2026.26.300.12 车机做 root 并装好 <b>PlaidBox 商店 · 控制接口 car-agent${UTS.fsd ? " · FSD 解锁" : ""}</b>。U 盘会被整盘清空，请用专用盘。</p>
+      <p>做一支 128MiB 的触发 U 盘，给 2026.26.300.12 车机做 root 并装好 <b>PlaidBox 商店 · 控制接口 car-agent · 特多车机版 App${UTS.fsd ? " · FSD 解锁" : ""}</b>。U 盘会被整盘清空，请用专用盘。</p>
       <div class="utsflow">
         <b>操作流程</b><br>
         ① 插上 U 盘，在第 1 步选中它　② 第 2 步选车机芯片（要不要一起解锁 FSD）<br>
         ③ 第 3 步点「写入 U 盘」，等 1–2 分钟写完　④ 拔下 U 盘 → 插到<b>车机手套箱 USB 口</b>，挂 P 档等 30–60 秒（车机会自动 root 并装好，<b>U 盘不用插回电脑</b>）<br>
-        ⑤ 车机连上网络后，在<b>车机屏幕的 Wi-Fi 设置里看车机 IP</b>，填到第 4 步「地址」（或填你的隧道/Tailscale 地址）→ 用「特多」App 扫第 4 步二维码 → 自动加车并连接
+        ⑤ 车机连上网络后，打开车机应用列表里的 <b>「特多」</b>（车机版）→ 屏幕上有<b>本机 IP 和二维码</b> → 手机「特多」App 点「扫码添加车辆」扫这个二维码，<b>自动填好地址+Token 并连接</b>（也可以在 App 里点「扫描附近车辆」自动找）
       </div>
     </div>
     <div class="panel">
@@ -1216,10 +1216,10 @@ function utsRender() {
       <p class="utshint">扫码会把下面三个值一起带进「特多」App（不用在手机上打字）：<b>名称 + 地址 + Token</b>。其中——<br>
       · <b>Token</b>：已经写进 U 盘了，车机装好就用这个口令，所以扫码后鉴权直接通过 ✅<br>
       · <b>名称</b>：App 里显示的车名，随便填 ✅<br>
-      · <b>地址</b>：这个不能自动知道，要你自己填对 ⚠️ —— 车机装好后，在<b>车机屏幕 → Wi-Fi 设置里看车机的 IP</b>，手机和车机同一个 Wi-Fi 就填 <code>http://车机IP:8899</code>；有隧道/Tailscale 就填那个。<b>先留空 / 填错也没关系：扫完码车会加进 App，之后在 App 里把地址补上或改掉即可（不用重新写 U 盘）</b>。</p>
+      · <b>地址</b>：可以留空 —— 车机装好后打开车机版「特多」，扫它屏幕上的二维码（自带本机地址）；或在手机「特多」里点「扫描附近车辆」自动找。也可以手动看 IP：车机版「特多」首页 / 车机 Wi-Fi 设置。<b>留空没关系：扫完码车会加进 App，之后在 App 里补地址即可（不用重新写 U 盘）</b>。</p>
       <div class="utsgrid">
         <label>名称</label><input id="utsName" value="${esc(UTS.name)}" oninput="UTS.name=this.value" spellcheck="false" autocomplete="off">
-        <label>地址</label><input id="utsBase" value="${esc(UTS.base)}" placeholder="http://车机IP:8899（车机 Wi-Fi 设置里看 IP）或有隧道/Tailscale 填那个，可留空" oninput="UTS.base=this.value" spellcheck="false" autocomplete="off">
+        <label>地址</label><input id="utsBase" value="${esc(UTS.base)}" placeholder="可留空：车机版「特多」或扫描附近车辆会自动填；也可手填 http://车机IP:8899" oninput="UTS.base=this.value" spellcheck="false" autocomplete="off">
         <label>Token</label><div class="row2"><input id="utsToken" value="${esc(UTS.token)}" oninput="UTS.token=this.value" spellcheck="false" autocomplete="off"><button class="smallbtn" onclick="utsRandom()">随机</button></div>
       </div>
       <div style="margin-top:10px" class="row2"><button class="smallbtn" onclick="utsQr()">生成二维码</button></div>
