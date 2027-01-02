@@ -2,22 +2,22 @@
   "schema": 1,
   "installer": {
     "name": "一键签",
-    "latest": "0.3.14",
-    "notes": "一键签 0.3.14：① 特多 U 盘 root 后自动在车机 PlaidBox 商店里订阅「特多」软件源（https://dl.oneduo.app/teduo/car/index.json），并装好「特多车机版」App；② 以后特多车机版有新版本，直接在车机商店里点更新（也可以手动在「添加自定义软件源」里加这个地址）；③ U 盘说明里加了这一步。",
+    "latest": "0.3.15",
+    "notes": "一键签 0.3.15：① U 盘 root 后自动订阅「OnDuo 全家桶」软件源（https://dl.oneduo.app/oneduo/car/index.json，一个源含 特多车机版 / 音多 / 果多），以后在车机商店里点更新即可；② 自动装好 特多车机版 App；③ 说明文字同步更新。",
     "download": {
       "github": "https://oneduo.app/#download",
       "site": "https://oneduo.app/#download"
     },
     "assets": {
       "macos": {
-        "name": "OneDuo-0.3.14-macos-universal.zip",
-        "size": 45335144,
-        "sha256": "b95b26d45a375faf0670cf083c360d9fc3f4aa285411085b896a3ca6c322b367"
+        "name": "OneDuo-0.3.15-macos-universal.zip",
+        "size": 45336046,
+        "sha256": "584f8f66126af14ea72eca59c9c22510e13eac4108116f6d0969380afd8f5c04"
       },
       "windows": {
-        "name": "OneDuo-0.3.14-windows-x64-setup.exe",
-        "size": 63293334,
-        "sha256": "6bc61e8e3975f459693885b665e78658ec396b36d6d7f16fbcfb8713a5e918b9"
+        "name": "OneDuo-0.3.15-windows-x64-setup.exe",
+        "size": 63288434,
+        "sha256": "ee4e46470c90d67d2768e47f85430768973401b9585e40f170232fb41cf0ffc1"
       }
     }
   },
